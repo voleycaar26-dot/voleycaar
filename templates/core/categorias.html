@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block titulo %}Categorías{% endblock %}
+{% block contenido %}
+<h1>Categorías</h1>
+<p class="subtitulo">{% if temporada_actual %}{{ temporada_actual.nombre }}{% endif %}</p>
+{% if user.es_subcomision %}
+<div class="acciones"><a href="{% url 'core:categoria_nueva' %}" class="boton">Nueva categoría</a></div>
+{% endif %}
+<div class="grilla">
+{% for c in categorias %}
+  <div class="tarjeta" style="margin:0">
+    <h3>{{ c.nombre }}</h3>
+    <div class="dato"><span class="etiqueta">Inscriptas</span>{{ c.cantidad_inscriptas }}</div>
+    <div class="dato"><span class="etiqueta">Entrenamientos</span>{{ c.horarios_texto }}</div>
+    <div class="dato"><span class="etiqueta">Profesor/a</span>{{ c.profesor|default:"Sin asignar" }}</div>
+    {% if c.edad_min or c.edad_max %}
+      <div class="dato"><span class="etiqueta">Edades</span>{{ c.edad_min|default:"—" }} a {{ c.edad_max|default:"—" }} años</div>
+    {% endif %}
+    {% if user.ve_datos_economicos %}
+      <div class="dato"><span class="etiqueta">Arancel mensual</span>$ {{ c.arancel_mensual|floatformat:0 }}</div>
+    {% endif %}
+    <div class="acciones" style="margin:12px 0 0;">
+      <a href="{% url 'padron:lista' %}?categoria={{ c.pk }}" class="boton chico secundario">Ver alumnas</a>
+      {% if user.es_subcomision %}<a href="{% url 'core:categoria_editar' c.pk %}" class="boton chico secundario">Editar</a>{% endif %}
+    </div>
+  </div>
+{% empty %}
+  <div class="vacio"><p>Todavía no hay categorías en esta temporada.</p></div>
+{% endfor %}
+</div>
+{% endblock %}

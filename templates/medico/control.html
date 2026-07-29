@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block titulo %}Aptos médicos{% endblock %}
+
+{% block contenido %}
+<h1>Control de aptos médicos</h1>
+<p class="subtitulo">Quién puede competir y quién no. Sin apto vigente, no entrena ni compite.</p>
+
+{% if bloqueadas %}
+<div class="tarjeta" style="border-left:4px solid #d94848;">
+  <h3>No habilitadas ({{ bloqueadas|length }})</h3>
+  <div class="tabla-scroll">
+    <table class="tabla">
+      <thead><tr><th>Alumna</th><th class="oculto-movil">Categoría</th><th>Motivo</th><th></th></tr></thead>
+      <tbody>
+      {% for a in bloqueadas %}
+        <tr>
+          <td><a href="{{ a.get_absolute_url }}">{{ a }}</a></td>
+          <td class="oculto-movil">{{ a.categorias_texto }}</td>
+          <td><span class="semaforo {{ a.estado_medico }}">
+            {% if a.ficha_medica_actual %}{{ a.ficha_medica_actual.estado_texto }}{% else %}Sin ficha{% endif %}
+          </span></td>
+          <td><a href="{% url 'medico:en_blanco' a.pk %}" class="boton chico secundario">Ficha en blanco</a></td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+
+{% if grupos.por_vencer %}
+<div class="tarjeta" style="border-left:4px solid #F07E26;">
+  <h3>Vencen dentro de 30 días ({{ grupos.por_vencer|length }})</h3>
+  <div class="tabla-scroll">
+    <table class="tabla">
+      <thead><tr><th>Alumna</th><th class="oculto-movil">Categoría</th><th>Vence</th><th></th></tr></thead>
+      <tbody>
+      {% for a in grupos.por_vencer %}
+        <tr>
+          <td><a href="{{ a.get_absolute_url }}">{{ a }}</a></td>
+          <td class="oculto-movil">{{ a.categorias_texto }}</td>
+          <td><span class="semaforo por_vencer">{{ a.ficha_medica_actual.fecha_vencimiento|date:"d/m/Y" }}</span></td>
+          <td>
+            {% with t=a.tutor_principal %}
+              {% if t %}<a href="https://wa.me/{{ t.telefono_wa }}?text=Hola%20{{ t.nombre }}%2C%20te%20recordamos%20que%20el%20apto%20m%C3%A9dico%20de%20{{ a.nombre }}%20vence%20el%20{{ a.ficha_medica_actual.fecha_vencimiento|date:'d/m/Y' }}." target="_blank" rel="noopener" class="boton chico secundario">Avisar</a>{% endif %}
+            {% endwith %}
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+
+<div class="tarjeta">
+  <h3>Al día ({{ grupos.vigente|length }})</h3>
+  <div class="tabla-scroll">
+    <table class="tabla">
+      <thead><tr><th>Alumna</th><th class="oculto-movil">Categoría</th><th>Vence</th></tr></thead>
+      <tbody>
+      {% for a in grupos.vigente %}
+        <tr>
+          <td><a href="{{ a.get_absolute_url }}">{{ a }}</a></td>
+          <td class="oculto-movil">{{ a.categorias_texto }}</td>
+          <td><span class="semaforo vigente">{{ a.ficha_medica_actual.fecha_vencimiento|date:"d/m/Y" }}</span></td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="3"><div class="vacio"><p>Todavía no hay aptos vigentes cargados.</p></div></td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block titulo %}Importar padrón{% endblock %}
+
+{% block contenido %}
+<h1>Importar el padrón</h1>
+<p class="subtitulo">
+  Cuando llegue el listado de deportistas, subilo acá en vez de cargar una por una.
+</p>
+
+<div class="tarjeta">
+  <h3>Cómo funciona</h3>
+  <ol style="font-size:14px;color:#55636f;line-height:1.7;padding-left:20px;">
+    <li>Descargá el modelo y pegá los datos ahí, respetando los nombres de las columnas.</li>
+    <li>Guardá el archivo como CSV desde Excel o Google Sheets.</li>
+    <li>Subilo con <strong>Solo simular</strong> tildado. No se guarda nada: te muestra qué haría.</li>
+    <li>Si el resultado está bien, volvé a subirlo destildando la simulación.</li>
+  </ol>
+  <a href="{% url 'padron:plantilla_csv' %}" class="boton secundario">Descargar modelo CSV</a>
+</div>
+
+<div class="tarjeta">
+  <form method="post" enctype="multipart/form-data">
+    {% csrf_token %}
+    {% for campo in form %}
+      {% if campo.name == 'simular' %}
+        <div class="campo-check">{{ campo }} <label for="{{ campo.id_for_label }}">{{ campo.label }}</label></div>
+        <div class="ayuda" style="margin-bottom:14px;">{{ campo.help_text }}</div>
+      {% else %}
+        <div class="campo">
+          <label for="{{ campo.id_for_label }}">{{ campo.label }}</label>
+          {{ campo }}
+          {% if campo.help_text %}<div class="ayuda">{{ campo.help_text }}</div>{% endif %}
+          {% for e in campo.errors %}<div class="error">{{ e }}</div>{% endfor %}
+        </div>
+      {% endif %}
+    {% endfor %}
+    <button type="submit" class="boton">Procesar archivo</button>
+  </form>
+</div>
+
+{% if resumen %}
+<div class="tarjeta">
+  <h3>Resultado {% if resumen.simulado %}de la simulación{% endif %}</h3>
+
+  <div class="grilla" style="margin-bottom:16px;">
+    <div class="metrica bien"><div class="numero">{{ resumen.creadas|length }}</div><div class="etiqueta">Nuevas</div></div>
+    <div class="metrica"><div class="numero">{{ resumen.actualizadas|length }}</div><div class="etiqueta">Actualizadas</div></div>
+    <div class="metrica"><div class="numero">{{ resumen.inscripciones }}</div><div class="etiqueta">Inscripciones</div></div>
+    <div class="metrica {% if resumen.errores %}alerta{% endif %}"><div class="numero">{{ resumen.errores|length }}</div><div class="etiqueta">Con problemas</div></div>
+  </div>
+
+  {% if resumen.errores %}
+    <h3 style="color:#a52222;">Filas que no se pudieron procesar</h3>
+    <ul style="font-size:13px;color:#a52222;line-height:1.7;">
+      {% for e in resumen.errores %}<li>{{ e }}</li>{% endfor %}
+    </ul>
+  {% endif %}
+
+  {% if resumen.creadas %}
+    <h3>Se cargarían como nuevas</h3>
+    <p style="font-size:13px;color:#55636f;">{{ resumen.creadas|join:" · " }}</p>
+  {% endif %}
+</div>
+{% endif %}
+{% endblock %}

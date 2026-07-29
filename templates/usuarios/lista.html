@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block titulo %}Equipo{% endblock %}
+{% block contenido %}
+<h1>Equipo con acceso</h1>
+<p class="subtitulo">
+  El registro está cerrado: nadie se crea una cuenta solo. Si el correo no está
+  dado de alta acá, no puede entrar ni con Google.
+</p>
+<div class="acciones"><a href="{% url 'usuarios:nuevo' %}" class="boton">Dar de alta</a></div>
+<div class="tabla-scroll">
+<table class="tabla">
+  <thead><tr><th>Persona</th><th>Correo</th><th class="oculto-movil">Cargo</th><th>Rol</th><th>Estado</th></tr></thead>
+  <tbody>
+  {% for u in usuarios %}
+    <tr>
+      <td><a href="{% url 'usuarios:editar' u.pk %}">{{ u.get_full_name|default:u.username }}</a></td>
+      <td style="font-size:13px;">{{ u.email }}</td>
+      <td class="oculto-movil">{{ u.cargo|default:"—" }}</td>
+      <td>{{ u.get_rol_display }}</td>
+      <td>{% if u.habilitado %}<span class="semaforo vigente">Habilitado</span>{% else %}<span class="semaforo vencida">Bloqueado</span>{% endif %}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endblock %}

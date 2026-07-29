@@ -1,0 +1,395 @@
+/* ---------------------------------------------------------------------------
+   Pantalla de ingreso · CAAR Vóley
+   Pantalla partida: a la izquierda el acceso, a la derecha la imagen del club
+   separadas por una diagonal celeste. En celular se apila y la imagen pasa a
+   ser una franja arriba: el profe entra desde la cancha, no desde el escritorio.
+--------------------------------------------------------------------------- */
+
+:root {
+  --celeste: #5bb8e8;
+  --celeste-fuerte: #79c4f0;
+  --navy: #0e2a4e;
+}
+
+* { box-sizing: border-box; }
+
+body.pantalla-entrar {
+  margin: 0;
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  background: #0a1c33;
+  color: #fff;
+  min-height: 100vh;
+}
+
+.entrar {
+  position: relative;
+  min-height: 100vh;
+  overflow: hidden;
+}
+
+/* --- Imagen de la derecha ------------------------------------------------
+   El recorte diagonal se calcula sobre el ancho del propio panel (52vw).
+   La franja celeste es una segunda capa apenas más ancha que asoma por el
+   borde: da la línea sin depender de un borde que el clip-path no respeta. */
+.foto, .foto-borde {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 52%;
+}
+.foto-borde {
+  background: var(--celeste);
+  clip-path: polygon(5% 0, 100% 0, 100% 100%, 26% 100%);
+}
+.foto {
+  /* Las capas de la red se salen a propósito de la caja; sin clip-path (en
+     celular) hay que atajarlas o empujan el ancho de la página. */
+  overflow: hidden;
+  clip-path: polygon(5.5% 0, 100% 0, 100% 100%, 26.5% 100%);
+  background-color: #071627;
+  background-image:
+    /* reflejos del piso */
+    radial-gradient(ellipse 60% 30% at 62% 96%, rgba(214, 158, 74, .30), transparent 70%),
+    /* focos del techo */
+    radial-gradient(circle at 24% 24%, rgba(255, 240, 200, .38), transparent 12%),
+    radial-gradient(circle at 38% 14%, rgba(255, 240, 200, .30), transparent 10%),
+    radial-gradient(circle at 76% 20%, rgba(255, 240, 200, .34), transparent 11%),
+    radial-gradient(circle at 88% 30%, rgba(255, 240, 200, .26), transparent 9%),
+    /* halo general y piso */
+    linear-gradient(175deg, #0b2036 0%, #0d2f4d 42%, #123c5e 58%, #6b4a24 82%, #8a5c2b 100%);
+  background-repeat: no-repeat;
+}
+
+/* La red: sólo la banda de arriba a la derecha, en diagonal, y desvanecida por
+   los cuatro lados para que no se lea como una grilla que cubre todo. */
+.foto::before {
+  content: "";
+  position: absolute;
+  inset: -6% -14% 52% 8%;
+  transform: rotate(-11deg);
+  background-image:
+    repeating-linear-gradient(90deg, rgba(255,255,255,.16) 0 1px, transparent 1px 22px),
+    repeating-linear-gradient(0deg,  rgba(255,255,255,.16) 0 1px, transparent 1px 22px);
+  -webkit-mask-image:
+    linear-gradient(180deg, transparent, #000 30%, #000 62%, transparent),
+    linear-gradient(90deg,  transparent, #000 26%, #000 78%, transparent);
+  -webkit-mask-composite: source-in;
+          mask-image:
+    linear-gradient(180deg, transparent, #000 30%, #000 62%, transparent),
+    linear-gradient(90deg,  transparent, #000 26%, #000 78%, transparent);
+          mask-composite: intersect;
+}
+
+/* Banda superior de la red y línea del piso: dos trazos rectos hacen más por
+   la lectura de "cancha" que cualquier textura. */
+.foto::after {
+  content: "";
+  position: absolute;
+  left: 10%;
+  right: -10%;
+  top: 26%;
+  height: 3px;
+  background: rgba(255, 255, 255, .55);
+  transform: rotate(-11deg);
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 22%, #000 82%, transparent);
+          mask-image: linear-gradient(90deg, transparent, #000 22%, #000 82%, transparent);
+}
+
+/* Lema arriba a la derecha. */
+.lema {
+  position: absolute;
+  top: 46px;
+  right: 44px;
+  text-align: right;
+  z-index: 3;
+  font-weight: 700;
+  font-size: 15px;
+  letter-spacing: 1.4px;
+  line-height: 1.85;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, .55);
+}
+.lema .vamos { color: var(--celeste-fuerte); }
+
+/* --- Columna del acceso -------------------------------------------------- */
+.acceso {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  max-width: 560px;
+  padding: 40px 44px 28px;
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+/* Todo lo de arriba del pie queda centrado en el alto de la pantalla; el pie
+   se apoya abajo. */
+.acceso-cuerpo {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.nota-acceso {
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: rgba(255, 255, 255, .50);
+  text-align: center;
+  margin: 14px 0 0;
+}
+
+.escudo-entrar {
+  width: 210px;
+  height: auto;
+  align-self: center;
+  margin-bottom: 18px;
+}
+
+.titulo-entrar {
+  text-align: center;
+  font-size: 58px;
+  line-height: .98;
+  font-weight: 800;
+  letter-spacing: -.5px;
+  margin: 0 0 18px;
+  text-transform: uppercase;
+}
+.titulo-entrar .celeste { color: var(--celeste-fuerte); display: block; }
+
+/* Separador con el balón en el medio. */
+.separador {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 14px;
+  color: rgba(255, 255, 255, .28);
+}
+.separador::before, .separador::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: currentColor;
+}
+.separador svg { color: var(--celeste); flex: none; }
+
+.bajada {
+  text-align: center;
+  font-size: 14px;
+  letter-spacing: 1.6px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, .82);
+  margin: 0 0 30px;
+  text-transform: uppercase;
+}
+
+/* --- Formulario ---------------------------------------------------------- */
+.campo-entrar { margin-bottom: 18px; }
+.campo-entrar > label {
+  display: block;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, .78);
+  margin-bottom: 8px;
+}
+
+.caja-campo {
+  position: relative;
+  display: flex;
+  align-items: center;
+  background: rgba(255, 255, 255, .05);
+  border: 1px solid rgba(255, 255, 255, .14);
+  border-radius: 10px;
+  transition: border-color .15s, background .15s;
+}
+.caja-campo:focus-within {
+  border-color: var(--celeste);
+  background: rgba(91, 184, 232, .10);
+}
+.caja-campo .icono {
+  flex: none;
+  width: 52px;
+  display: flex;
+  justify-content: center;
+  color: rgba(255, 255, 255, .5);
+}
+.caja-campo input {
+  flex: 1;
+  min-width: 0;
+  background: none;
+  border: 0;
+  outline: 0;
+  color: #fff;
+  font-size: 16px; /* 16px evita el zoom automático en iOS */
+  font-family: inherit;
+  padding: 16px 14px 16px 0;
+}
+.caja-campo input::placeholder { color: rgba(255, 255, 255, .38); }
+.caja-campo input:-webkit-autofill {
+  -webkit-text-fill-color: #fff;
+  -webkit-box-shadow: 0 0 0 60px #12314f inset;
+}
+.ver-clave {
+  flex: none;
+  background: none;
+  border: 0;
+  cursor: pointer;
+  color: rgba(255, 255, 255, .5);
+  padding: 0 16px;
+  display: flex;
+  align-items: center;
+}
+.ver-clave:hover { color: var(--celeste); }
+
+.fila-recordar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 22px;
+  font-size: 14px;
+}
+.fila-recordar label { display: flex; align-items: center; gap: 9px; cursor: pointer; }
+.fila-recordar input[type=checkbox] {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--celeste);
+  cursor: pointer;
+}
+.recordar-ayuda { color: var(--celeste-fuerte); font-size: 13px; }
+
+.boton-entrar {
+  width: 100%;
+  border: 0;
+  border-radius: 10px;
+  background: var(--celeste);
+  color: #0a1c33;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 1.6px;
+  text-transform: uppercase;
+  padding: 17px;
+  cursor: pointer;
+  font-family: inherit;
+  transition: background .15s;
+}
+.boton-entrar:hover { background: var(--celeste-fuerte); }
+
+.boton-google {
+  width: 100%;
+  margin-top: 12px;
+  border: 1px solid rgba(255, 255, 255, .18);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, .04);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 600;
+  padding: 14px;
+  cursor: pointer;
+  text-decoration: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  transition: background .15s;
+}
+.boton-google:hover { background: rgba(255, 255, 255, .09); }
+
+.aviso-entrar {
+  margin-bottom: 18px;
+  padding: 12px 15px;
+  border-radius: 10px;
+  font-size: 14px;
+  background: rgba(217, 72, 72, .16);
+  border: 1px solid rgba(217, 72, 72, .45);
+  color: #ffc9c9;
+}
+
+/* --- Qué hay adentro ----------------------------------------------------- */
+.rotulo-modulos {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 30px 0 14px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 1.6px;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, .55);
+}
+.rotulo-modulos::before, .rotulo-modulos::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: rgba(255, 255, 255, .16);
+}
+
+.modulos {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+}
+.modulo {
+  background: rgba(255, 255, 255, .045);
+  border: 1px solid rgba(255, 255, 255, .10);
+  border-radius: 10px;
+  padding: 16px 8px 13px;
+  text-align: center;
+}
+.modulo svg { color: var(--celeste); margin-bottom: 9px; }
+.modulo .nombre {
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: .7px;
+  text-transform: uppercase;
+  margin-bottom: 3px;
+}
+.modulo .detalle { font-size: 11px; color: rgba(255, 255, 255, .52); line-height: 1.35; }
+
+.pie-entrar {
+  margin-top: auto;
+  padding-top: 26px;
+  text-align: center;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--celeste-fuerte);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+}
+
+/* --- Celular ------------------------------------------------------------- */
+@media (max-width: 900px) {
+  .foto, .foto-borde {
+    position: relative;
+    width: 100%;
+    height: 150px;
+    clip-path: none;
+  }
+  .foto-borde { display: none; }
+  .foto { border-bottom: 2px solid var(--celeste); }
+  .foto::before { inset: -30% -20% 0 -20%; }
+  .lema {
+    top: 50%;
+    transform: translateY(-50%);
+    right: 20px;
+    font-size: 12px;
+    line-height: 1.7;
+  }
+  .acceso {
+    max-width: 520px;
+    margin: 0 auto;
+    min-height: 0;
+    padding: 26px 20px 34px;
+  }
+  .escudo-entrar { width: 130px; }
+  .titulo-entrar { font-size: 38px; }
+  .modulos { grid-template-columns: repeat(2, 1fr); }
+  .pie-entrar { margin-top: 30px; }
+}

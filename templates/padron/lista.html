@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% block titulo %}Padrón{% endblock %}
+
+{% block contenido %}
+<h1>Padrón de alumnas</h1>
+<p class="subtitulo">{{ page_obj.paginator.count|default:alumnas|length }} en el listado</p>
+
+<div class="acciones">
+  {% if user.edita_padron %}
+    <a href="{% url 'padron:nueva' %}" class="boton">Nueva alumna</a>
+    <a href="{% url 'padron:importar' %}" class="boton secundario">Importar CSV</a>
+  {% endif %}
+  <a href="{% url 'padron:exportar' %}" class="boton secundario">Exportar</a>
+</div>
+
+<form method="get" class="filtros">
+  <div class="campo">
+    <label for="q">Buscar</label>
+    <input type="text" name="q" id="q" value="{{ filtros.q|default:'' }}" placeholder="Apellido o DNI">
+  </div>
+  <div class="campo">
+    <label for="categoria">Categoría</label>
+    <select name="categoria" id="categoria">
+      <option value="">Todas</option>
+      {% for c in categorias %}
+        <option value="{{ c.pk }}" {% if filtros.categoria == c.pk|stringformat:"s" %}selected{% endif %}>{{ c.nombre }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="campo">
+    <label for="medico">Apto médico</label>
+    <select name="medico" id="medico">
+      <option value="">Todos</option>
+      <option value="vigente" {% if filtros.medico == 'vigente' %}selected{% endif %}>Vigente</option>
+      <option value="por_vencer" {% if filtros.medico == 'por_vencer' %}selected{% endif %}>Por vencer</option>
+      <option value="vencida" {% if filtros.medico == 'vencida' %}selected{% endif %}>Vencido</option>
+      <option value="sin_ficha" {% if filtros.medico == 'sin_ficha' %}selected{% endif %}>Sin ficha</option>
+    </select>
+  </div>
+  <div class="campo">
+    <label for="estado">Estado</label>
+    <select name="estado" id="estado">
+      <option value="activo" {% if filtros.estado == 'activo' %}selected{% endif %}>Activas</option>
+      <option value="baja" {% if filtros.estado == 'baja' %}selected{% endif %}>De baja</option>
+      <option value="todos" {% if filtros.estado == 'todos' %}selected{% endif %}>Todas</option>
+    </select>
+  </div>
+  <button type="submit" class="boton">Filtrar</button>
+</form>
+
+<div class="tabla-scroll">
+  <table class="tabla">
+    <thead>
+      <tr>
+        <th>Alumna</th>
+        <th class="oculto-movil">DNI</th>
+        <th class="oculto-movil">Edad</th>
+        <th>Categoría</th>
+        <th>Apto médico</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for a in alumnas %}
+        <tr>
+          <td>
+            <a href="{{ a.get_absolute_url }}">{{ a.apellido }}, {{ a.nombre }}</a>
+            {% if a.estado == 'baja' %}<span class="pastilla" style="background:#eceff2">Baja</span>{% endif %}
+          </td>
+          <td class="oculto-movil">{{ a.dni }}</td>
+          <td class="oculto-movil">{{ a.edad }}</td>
+          <td>{{ a.categorias_texto }}</td>
+          <td>
+            <span class="semaforo {{ a.estado_medico }}">
+              {% if a.ficha_medica_actual %}{{ a.ficha_medica_actual.estado_texto }}{% else %}Sin ficha{% endif %}
+            </span>
+          </td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="5">
+          <div class="vacio">
+            <p>No hay alumnas cargadas todavía.</p>
+            {% if user.edita_padron %}
+              <a href="{% url 'padron:importar' %}" class="boton">Importar el listado</a>
+            {% endif %}
+          </div>
+        </td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+{% if is_paginated %}
+<div class="acciones" style="margin-top:16px;justify-content:center;">
+  {% if page_obj.has_previous %}<a class="boton secundario chico" href="?page={{ page_obj.previous_page_number }}">Anterior</a>{% endif %}
+  <span style="align-self:center;font-size:13px;color:#6b7885;">Página {{ page_obj.number }} de {{ page_obj.paginator.num_pages }}</span>
+  {% if page_obj.has_next %}<a class="boton secundario chico" href="?page={{ page_obj.next_page_number }}">Siguiente</a>{% endif %}
+</div>
+{% endif %}
+{% endblock %}

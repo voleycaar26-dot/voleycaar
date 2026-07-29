@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block titulo %}Institucional{% endblock %}
+{% block contenido %}
+<h1>Soporte institucional</h1>
+<p class="subtitulo">
+  Seguro, habilitaciones, cuota federativa, contratos. Un apto médico vencido es un
+  problema; la actividad con menores y el seguro caído es otra escala de problema.
+</p>
+<div class="acciones"><a href="{% url 'core:vencimiento_nuevo' %}" class="boton">Nuevo vencimiento</a></div>
+<div class="tabla-scroll">
+<table class="tabla">
+  <thead><tr><th>Qué</th><th class="oculto-movil">Tipo</th><th>Vence</th><th class="oculto-movil">Responsable</th><th>Estado</th></tr></thead>
+  <tbody>
+  {% for v in vencimientos %}
+    <tr>
+      <td><a href="{% url 'core:vencimiento_editar' v.pk %}">{{ v.descripcion }}</a>
+        {% if v.entidad %}<br><span style="font-size:12px;color:#6b7885;">{{ v.entidad }}</span>{% endif %}</td>
+      <td class="oculto-movil">{{ v.get_tipo_display }}</td>
+      <td>{{ v.fecha_vencimiento|date:"d/m/Y" }}</td>
+      <td class="oculto-movil">{{ v.responsable|default:"—" }}</td>
+      <td>
+        {% if v.estado == 'resuelto' %}<span class="semaforo vigente">Resuelto</span>
+        {% elif v.estado == 'vencido' %}<span class="semaforo vencida">Vencido</span>
+        {% elif v.estado == 'por_vencer' %}<span class="semaforo por_vencer">En {{ v.dias_restantes }} días</span>
+        {% else %}<span class="semaforo vigente">Vigente</span>{% endif %}
+      </td>
+    </tr>
+  {% empty %}
+    <tr><td colspan="5"><div class="vacio"><p>Sin vencimientos cargados. Empezá por el seguro de la actividad.</p></div></td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endblock %}

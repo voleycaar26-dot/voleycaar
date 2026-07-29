@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block titulo %}{{ titulo }}{% endblock %}
+
+{% block contenido %}
+<h1>{{ titulo }}</h1>
+
+<form method="post" enctype="multipart/form-data">
+  {% csrf_token %}
+
+  <div class="tarjeta">
+    <h3>Datos de la alumna</h3>
+    <div class="fila">
+      {% for campo in form %}
+        {% if campo.field.widget.input_type == 'checkbox' %}
+          <div class="campo-check">{{ campo }} <label for="{{ campo.id_for_label }}">{{ campo.label }}</label></div>
+        {% else %}
+          <div class="campo">
+            <label for="{{ campo.id_for_label }}">{{ campo.label }}</label>
+            {{ campo }}
+            {% if campo.help_text %}<div class="ayuda">{{ campo.help_text }}</div>{% endif %}
+            {% for e in campo.errors %}<div class="error">{{ e }}</div>{% endfor %}
+          </div>
+        {% endif %}
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="tarjeta">
+    <h3>Tutores</h3>
+    <p style="font-size:13px;color:#6b7885;margin-top:-6px;">
+      Obligatorio si es menor de edad. El teléfono se usa para los avisos por WhatsApp.
+    </p>
+    {{ formset_tutores.management_form }}
+    {% for f in formset_tutores %}
+      <div style="border-top:1px solid var(--borde);padding-top:12px;margin-top:12px;">
+        {{ f.id }}
+        <div class="fila">
+          {% for campo in f.visible_fields %}
+            {% if campo.name != 'DELETE' %}
+              {% if campo.field.widget.input_type == 'checkbox' %}
+                <div class="campo-check">{{ campo }} <label for="{{ campo.id_for_label }}">{{ campo.label }}</label></div>
+              {% else %}
+                <div class="campo">
+                  <label for="{{ campo.id_for_label }}">{{ campo.label }}</label>
+                  {{ campo }}
+                </div>
+              {% endif %}
+            {% endif %}
+          {% endfor %}
+        </div>
+        {% if f.instance.pk %}
+          <div class="campo-check">{{ f.DELETE }} <label>Eliminar este tutor</label></div>
+        {% endif %}
+      </div>
+    {% endfor %}
+  </div>
+
+  <div class="acciones">
+    <button type="submit" class="boton">Guardar</button>
+    <a href="{% url 'padron:lista' %}" class="boton secundario">Cancelar</a>
+  </div>
+</form>
+{% endblock %}

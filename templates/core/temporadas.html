@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block titulo %}Temporadas{% endblock %}
+{% block contenido %}
+<h1>Temporadas</h1>
+<p class="subtitulo">Cada año se crea una temporada nueva y se reinscribe a las chicas. El historial anterior queda intacto.</p>
+<div class="acciones"><a href="{% url 'core:temporada_nueva' %}" class="boton">Nueva temporada</a></div>
+<div class="tabla-scroll">
+<table class="tabla">
+  <thead><tr><th>Temporada</th><th>Desde</th><th>Hasta</th><th>Inscriptas</th><th>Estado</th></tr></thead>
+  <tbody>
+  {% for t in temporadas %}
+    <tr>
+      <td><a href="{% url 'core:temporada_editar' t.pk %}">{{ t.nombre }}</a></td>
+      <td>{{ t.fecha_inicio|date:"d/m/Y" }}</td>
+      <td>{{ t.fecha_fin|date:"d/m/Y" }}</td>
+      <td>{{ t.cantidad_inscriptas }}</td>
+      <td>
+        {% if t.activa %}<span class="semaforo vigente">En curso</span>
+        {% elif t.cerrada %}<span class="semaforo sin_ficha">Cerrada</span>
+        {% else %}<span class="semaforo por_vencer">Inactiva</span>{% endif %}
+      </td>
+    </tr>
+  {% empty %}
+    <tr><td colspan="5"><div class="vacio"><p>Sin temporadas. Creá la primera para poder inscribir alumnas.</p></div></td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endblock %}

@@ -1,0 +1,164 @@
+{% extends "base.html" %}
+{% block titulo %}{{ alumna }}{% endblock %}
+
+{% block contenido %}
+<div class="tarjeta">
+  <div class="cabecera-alumna">
+    {% if alumna.foto %}
+      <img src="{{ alumna.foto.url }}" alt="" class="avatar">
+    {% else %}
+      <div class="avatar">{{ alumna.nombre|first }}{{ alumna.apellido|first }}</div>
+    {% endif %}
+    <div style="flex:1;min-width:200px;">
+      <h1 style="margin:0;">{{ alumna.nombre }} {{ alumna.apellido }}</h1>
+      <p class="subtitulo" style="margin:2px 0 8px;">
+        {{ alumna.edad }} años · DNI {{ alumna.dni }}
+        {% if alumna.es_menor %} · Menor de edad{% endif %}
+      </p>
+      <span class="semaforo {{ alumna.estado_medico }}">
+        {% if ficha %}{{ ficha.estado_texto }}{% else %}Sin ficha médica{% endif %}
+      </span>
+      {% if alumna.estado == 'baja' %}<span class="pastilla" style="background:#fbe9e9;color:#a52222;">De baja</span>{% endif %}
+      {% for i in alumna.inscripciones_vigentes %}
+        <span class="pastilla">{{ i.categoria.nombre }}</span>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="acciones" style="margin:16px 0 0;">
+    {% if user.edita_padron %}
+      <a href="{% url 'padron:editar' alumna.pk %}" class="boton secundario chico">Editar datos</a>
+    {% endif %}
+    {% if user.ve_datos_clinicos %}
+      <a href="{% url 'medico:cargar' alumna.pk %}" class="boton chico">
+        {% if ficha %}Renovar apto médico{% else %}Cargar ficha médica{% endif %}
+      </a>
+    {% endif %}
+    <a href="{% url 'medico:en_blanco' alumna.pk %}" class="boton secundario chico">Ficha en blanco (PDF)</a>
+    {% if ficha and user.ve_datos_clinicos %}
+      <a href="{% url 'medico:pdf' alumna.pk %}" class="boton secundario chico">Ficha completa (PDF)</a>
+    {% endif %}
+  </div>
+</div>
+
+<div class="fila">
+  <div class="tarjeta">
+    <h3>Datos</h3>
+    <div class="dato"><span class="etiqueta">Nacimiento</span>{{ alumna.fecha_nacimiento|date:"d/m/Y" }}</div>
+    <div class="dato"><span class="etiqueta">Teléfono</span>{{ alumna.telefono|default:"—" }}</div>
+    <div class="dato"><span class="etiqueta">Correo</span>{{ alumna.email|default:"—" }}</div>
+    <div class="dato"><span class="etiqueta">Domicilio</span>{{ alumna.direccion|default:"—" }}{% if alumna.localidad %}, {{ alumna.localidad }}{% endif %}</div>
+    <div class="dato"><span class="etiqueta">Alta en el club</span>{{ alumna.fecha_alta|date:"d/m/Y" }}</div>
+    <div class="dato">
+      <span class="etiqueta">Autorizaciones</span>
+      Imagen: {% if alumna.autoriza_imagen %}sí{% else %}<strong>no</strong>{% endif %} ·
+      Viajes: {% if alumna.autoriza_viajar %}sí{% else %}<strong>no</strong>{% endif %} ·
+      Convivencia: {% if alumna.acepta_convivencia %}sí{% else %}<strong>no</strong>{% endif %}
+    </div>
+  </div>
+
+  <div class="tarjeta">
+    <h3>Tutores y contacto</h3>
+    {% for t in alumna.tutores.all %}
+      <div class="dato">
+        <span class="etiqueta">{{ t.get_vinculo_display }}{% if t.es_contacto_principal %} · principal{% endif %}</span>
+        {{ t.nombre }} {{ t.apellido }} — {{ t.telefono }}
+        {% if t.telefono %}
+          <a href="https://wa.me/{{ t.telefono_wa }}" target="_blank" rel="noopener" class="boton chico secundario" style="margin-left:6px;">WhatsApp</a>
+        {% endif %}
+      </div>
+    {% empty %}
+      <p style="font-size:13px;color:#6b7885;">
+        {% if alumna.es_menor %}Es menor de edad y no tiene tutor cargado. Cargá al menos uno.{% else %}Sin tutores cargados.{% endif %}
+      </p>
+    {% endfor %}
+  </div>
+</div>
+
+<div class="tarjeta">
+  <h3>Apto médico</h3>
+  {% if ficha %}
+    <div class="dato"><span class="etiqueta">Estado</span><span class="semaforo {{ ficha.estado }}">{{ ficha.estado_texto }}</span></div>
+    <div class="dato"><span class="etiqueta">Emitido</span>{{ ficha.fecha_emision|date:"d/m/Y" }}</div>
+    <div class="dato"><span class="etiqueta">Vence</span>{{ ficha.fecha_vencimiento|date:"d/m/Y" }}</div>
+    <div class="dato"><span class="etiqueta">Profesional</span>{{ ficha.profesional|default:"—" }} {% if ficha.matricula %}(Mat. {{ ficha.matricula }}){% endif %}</div>
+
+    {% if user.ve_datos_clinicos %}
+      <div class="dato"><span class="etiqueta">Obra social</span>{{ ficha.obra_social|default:"—" }} {{ ficha.nro_afiliado }}</div>
+      <div class="dato"><span class="etiqueta">Grupo sanguíneo</span>{{ ficha.get_grupo_sanguineo_display }}</div>
+      <div class="dato"><span class="etiqueta">Alergias</span>{{ ficha.alergias|default:"Sin datos" }}</div>
+      <div class="dato"><span class="etiqueta">Medicación</span>{{ ficha.medicacion|default:"Sin datos" }}</div>
+      <div class="dato"><span class="etiqueta">Emergencia</span>{{ ficha.emergencia_nombre }} {{ ficha.emergencia_telefono }}</div>
+    {% else %}
+      <p style="font-size:13px;color:#6b7885;margin-top:10px;">
+        Los datos clínicos son información sensible y los ve solo la subcomisión.
+        Para entrenar y competir alcanza con el estado del apto.
+      </p>
+    {% endif %}
+  {% else %}
+    <div class="vacio" style="padding:20px;">
+      <p>No tiene ficha médica cargada. No puede competir.</p>
+      <a href="{% url 'medico:en_blanco' alumna.pk %}" class="boton secundario">Descargar ficha para el médico</a>
+    </div>
+  {% endif %}
+</div>
+
+<div class="tarjeta">
+  <h3>Inscripciones</h3>
+  <div class="tabla-scroll">
+    <table class="tabla">
+      <thead><tr><th>Temporada</th><th>Categoría</th><th>Desde</th><th>Estado</th></tr></thead>
+      <tbody>
+        {% for i in inscripciones %}
+          <tr>
+            <td>{{ i.categoria.temporada.anio }}</td>
+            <td>{{ i.categoria.nombre }}</td>
+            <td>{{ i.fecha_inscripcion|date:"d/m/Y" }}</td>
+            <td>{% if i.activa %}<span class="semaforo vigente">Activa</span>{% else %}<span class="semaforo sin_ficha">Baja</span>{% endif %}</td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="4" style="color:#6b7885;">Sin inscripciones.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% if user.edita_padron %}
+    <form method="post" action="{% url 'padron:inscribir' alumna.pk %}" style="margin-top:16px;">
+      {% csrf_token %}
+      <div class="fila">
+        {% for campo in form_inscripcion %}
+          <div class="campo">
+            <label for="{{ campo.id_for_label }}">{{ campo.label }}</label>
+            {{ campo }}
+          </div>
+        {% endfor %}
+      </div>
+      <button type="submit" class="boton chico">Inscribir en una categoría</button>
+    </form>
+  {% endif %}
+</div>
+
+{% if user.edita_padron %}
+<div class="tarjeta">
+  <h3>Situación</h3>
+  {% if alumna.estado == 'activo' %}
+    <form method="post" action="{% url 'padron:baja' alumna.pk %}">
+      {% csrf_token %}
+      <div class="campo">
+        <label for="motivo_baja">Motivo de la baja</label>
+        <input type="text" name="motivo_baja" id="motivo_baja" placeholder="Se mudó, dejó la actividad...">
+        <div class="ayuda">La alumna no se borra: queda de baja y se conserva todo su historial.</div>
+      </div>
+      <button type="submit" class="boton peligro chico">Dar de baja</button>
+    </form>
+  {% else %}
+    <p style="font-size:14px;">De baja desde el {{ alumna.fecha_baja|date:"d/m/Y" }}. {{ alumna.motivo_baja }}</p>
+    <form method="post" action="{% url 'padron:reactivar' alumna.pk %}">
+      {% csrf_token %}
+      <button type="submit" class="boton chico">Reactivar</button>
+    </form>
+  {% endif %}
+</div>
+{% endif %}
+{% endblock %}

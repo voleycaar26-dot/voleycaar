@@ -1,0 +1,181 @@
+{% load static %}<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0a1c33">
+  <title>Ingresar · CAAR Vóley</title>
+  <link rel="manifest" href="{% static 'manifest.json' %}">
+  <link rel="icon" href="{% static 'img/escudo.png' %}">
+  <link rel="apple-touch-icon" href="{% static 'img/icono-192.png' %}">
+  <link rel="stylesheet" href="{% static 'css/entrar.css' %}">
+</head>
+<body class="pantalla-entrar">
+
+<div class="entrar">
+
+  <div class="foto-borde"></div>
+  <div class="foto">
+    <p class="lema">
+      UN CLUB<br>
+      UNA FAMILIA<br>
+      UN OBJETIVO<br>
+      <span class="vamos">VAMOS ARGENTINO!</span>
+    </p>
+  </div>
+
+  <div class="acceso">
+   <div class="acceso-cuerpo">
+
+    <img src="{% static 'img/escudo.png' %}" alt="Club Atlético Argentino de Rojas"
+         class="escudo-entrar" onerror="this.remove()">
+
+    <h1 class="titulo-entrar">Gestión<span class="celeste">de Vóley</span></h1>
+
+    <div class="separador">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+        <circle cx="12" cy="12" r="9"/>
+        <path d="M12 3c3.5 3 5 6 5 9s-1.5 6-5 9"/>
+        <path d="M3.5 9c4 .5 8 2.5 11 6"/>
+        <path d="M20.5 9c-4 .5-8 2.5-11 6"/>
+      </svg>
+    </div>
+
+    <p class="bajada">Organizá tu club. Potenciá tu equipo.</p>
+
+    {% if messages %}
+      {% for m in messages %}<div class="aviso-entrar">{{ m }}</div>{% endfor %}
+    {% elif form.errors %}
+      <div class="aviso-entrar">Usuario o contraseña incorrectos.</div>
+    {% endif %}
+
+    <form method="post" novalidate>
+      {% csrf_token %}
+
+      <div class="campo-entrar">
+        <label for="{{ form.username.id_for_label }}">Usuario</label>
+        <div class="caja-campo">
+          <span class="icono">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <circle cx="12" cy="8" r="4"/>
+              <path d="M4 21c0-4 3.6-6.5 8-6.5S20 17 20 21"/>
+            </svg>
+          </span>
+          <input type="text" name="{{ form.username.html_name }}"
+                 id="{{ form.username.id_for_label }}"
+                 value="{{ form.username.value|default:'' }}"
+                 placeholder="Ingresá tu usuario"
+                 autocomplete="username" autocapitalize="none" autofocus required>
+        </div>
+      </div>
+
+      <div class="campo-entrar">
+        <label for="{{ form.password.id_for_label }}">Contraseña</label>
+        <div class="caja-campo">
+          <span class="icono">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <rect x="4" y="10.5" width="16" height="10.5" rx="2"/>
+              <path d="M8 10.5V7a4 4 0 0 1 8 0v3.5"/>
+            </svg>
+          </span>
+          <input type="password" name="{{ form.password.html_name }}"
+                 id="{{ form.password.id_for_label }}"
+                 placeholder="Ingresá tu contraseña"
+                 autocomplete="current-password" required>
+          <button type="button" class="ver-clave" id="ver-clave"
+                  aria-label="Mostrar contraseña" aria-pressed="false">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12Z"/>
+              <circle cx="12" cy="12" r="2.7"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="fila-recordar">
+        <label>
+          <input type="checkbox" name="recordarme" checked>
+          Recordarme
+        </label>
+        <span class="recordar-ayuda">¿Olvidaste tu contraseña?</span>
+      </div>
+
+      <button type="submit" class="boton-entrar">Ingresar</button>
+    </form>
+
+    <a href="{% url 'google_login' %}" class="boton-google">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+        <circle cx="12" cy="12" r="9"/>
+        <path d="M12 8h5a5 5 0 1 1-5-5"/>
+      </svg>
+      Entrar con Google
+    </a>
+
+    <p class="nota-acceso">
+      El acceso lo habilita la subcomisión. Si perdiste la contraseña, pedí que
+      te la restablezcan.
+    </p>
+
+    <div class="rotulo-modulos">Qué vas a encontrar</div>
+
+    <div class="modulos">
+      <div class="modulo">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+          <circle cx="9" cy="8" r="3.2"/>
+          <path d="M2.5 20c0-3.2 2.9-5.2 6.5-5.2s6.5 2 6.5 5.2"/>
+          <path d="M16.5 5.4a3.2 3.2 0 0 1 0 6.2M18 14.9c2.1.6 3.5 2.3 3.5 5.1"/>
+        </svg>
+        <div class="nombre">Padrón</div>
+        <div class="detalle">Alumnas y tutores</div>
+      </div>
+      <div class="modulo">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+          <path d="M12 20.5s-7.5-4.3-7.5-9.6A4.2 4.2 0 0 1 12 8.3a4.2 4.2 0 0 1 7.5 2.6c0 5.3-7.5 9.6-7.5 9.6Z"/>
+          <path d="M4.6 13.4h3l1.3-2.4 1.8 4 1.6-3 1.1 1.4h5.3"/>
+        </svg>
+        <div class="nombre">Aptos médicos</div>
+        <div class="detalle">Semáforo y vencimientos</div>
+      </div>
+      <div class="modulo">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+          <rect x="3.5" y="4.5" width="17" height="16" rx="2"/>
+          <path d="M3.5 9.5h17M8 3v3M16 3v3"/>
+        </svg>
+        <div class="nombre">Categorías</div>
+        <div class="detalle">Planteles por temporada</div>
+      </div>
+      <div class="modulo">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+          <rect x="5" y="3.5" width="14" height="17" rx="2"/>
+          <path d="M9 8.5h6M9 12.5h6M9 16.5h3"/>
+        </svg>
+        <div class="nombre">Institucional</div>
+        <div class="detalle">Seguro y habilitaciones</div>
+      </div>
+    </div>
+
+   </div>
+
+    <div class="pie-entrar">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+        <path d="M12 20s-7.5-4.4-7.5-9.7A4.2 4.2 0 0 1 12 7.6a4.2 4.2 0 0 1 7.5 2.7C19.5 15.6 12 20 12 20Z"/>
+      </svg>
+      Pasión · Disciplina · Equipo
+    </div>
+
+  </div>
+</div>
+
+<script>
+  document.getElementById('ver-clave').addEventListener('click', function () {
+    var campo = document.getElementById('{{ form.password.id_for_label }}');
+    var oculta = campo.type === 'password';
+    campo.type = oculta ? 'text' : 'password';
+    this.setAttribute('aria-pressed', oculta);
+    this.setAttribute('aria-label', oculta ? 'Ocultar contraseña' : 'Mostrar contraseña');
+    campo.focus();
+  });
+</script>
+
+</body>
+</html>

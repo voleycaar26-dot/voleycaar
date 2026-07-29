@@ -1,0 +1,242 @@
+{% extends "base.html" %}
+{% block titulo %}Tablero{% endblock %}
+
+{% block contenido %}
+<div class="hero">
+  <h1>¡Hola, {{ user.first_name|default:user.username }}!</h1>
+  <p>
+    {% if temporada %}Bienvenido/a al sistema de gestión del club.
+    {% else %}Todavía no hay una temporada cargada.{% endif %}
+    {% if user.es_profesor %} Estás viendo tus categorías.{% endif %}
+  </p>
+</div>
+
+{% if not temporada %}
+  <div class="tarjeta">
+    <h3>Empezá por acá</h3>
+    <p style="font-size:14px;color:var(--texto-suave);">
+      Sin temporada no se puede inscribir a nadie: una alumna existe en el sistema
+      inscripta en una temporada y una categoría.
+    </p>
+    <a href="{% url 'core:temporada_nueva' %}" class="boton">Crear la temporada</a>
+  </div>
+{% endif %}
+
+<div class="metricas">
+  <div class="metrica">
+    <div class="icono">
+      <svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+        <circle cx="9" cy="8" r="3.2"/><path d="M2.5 20c0-3.3 2.9-5.3 6.5-5.3s6.5 2 6.5 5.3"/>
+        <path d="M16.4 5.5a3.2 3.2 0 0 1 0 6M18 15c2.1.6 3.5 2.3 3.5 5"/>
+      </svg>
+    </div>
+    <div class="cuerpo">
+      <div class="numero">{{ total_alumnas }}</div>
+      <div class="etiqueta">Alumnas activas</div>
+      <div class="barra-progreso"><i style="width:{% if total_alumnas %}100{% else %}0{% endif %}%"></i></div>
+    </div>
+  </div>
+
+  <div class="metrica bien">
+    <div class="icono">
+      <svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+        <circle cx="12" cy="9" r="5.5"/><path d="M9.6 13.8 8.5 21l3.5-2 3.5 2-1.1-7.2"/>
+      </svg>
+    </div>
+    <div class="cuerpo">
+      <div class="numero">{{ habilitadas_para_competir }}</div>
+      <div class="etiqueta">Habilitadas para competir</div>
+      <div class="barra-progreso"><i style="width:{{ pct_habilitadas }}%"></i></div>
+    </div>
+  </div>
+
+  <div class="metrica aviso">
+    <div class="icono">
+      <svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+        <rect x="5" y="4.5" width="14" height="16" rx="2"/><path d="M9 3.5h6v2.5H9z"/>
+        <path d="M9 11.5h6M9 15.5h4"/>
+      </svg>
+    </div>
+    <div class="cuerpo">
+      <div class="numero">{{ por_vencer|length }}</div>
+      <div class="etiqueta">Aptos por vencer</div>
+      <div class="barra-progreso"><i style="width:{{ pct_por_vencer }}%"></i></div>
+    </div>
+  </div>
+
+  <div class="metrica alerta">
+    <div class="icono">
+      <svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+        <circle cx="12" cy="12" r="8.5"/><path d="M6 6l12 12"/>
+      </svg>
+    </div>
+    <div class="cuerpo">
+      <div class="numero">{{ no_habilitadas }}</div>
+      <div class="etiqueta">No pueden competir</div>
+      <div class="barra-progreso"><i style="width:{{ pct_no_habilitadas }}%"></i></div>
+    </div>
+  </div>
+</div>
+
+{% if sin_ficha or vencidas %}
+<div class="panel" style="border-left:3px solid var(--rojo);">
+  <div class="encabezado-panel">
+    <h2>
+      <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" style="color:var(--rojo)">
+        <path d="M12 3.5 21 19.5H3Z"/><path d="M12 9.5v4.5M12 16.8v.2"/>
+      </svg>
+      Hay que resolver antes del próximo partido
+    </h2>
+  </div>
+  <p class="subtitulo" style="margin-top:-8px;">
+    Sin apto médico vigente, la alumna no entrena ni compite.
+  </p>
+  <div class="tabla-scroll">
+    <table class="tabla">
+      <thead><tr><th>Alumna</th><th class="oculto-movil">Categoría</th><th>Estado</th><th></th></tr></thead>
+      <tbody>
+      {% for a in vencidas %}
+        <tr>
+          <td><a href="{{ a.get_absolute_url }}">{{ a }}</a></td>
+          <td class="oculto-movil">{{ a.categorias_texto }}</td>
+          <td><span class="semaforo {{ a.estado_medico }}">{{ a.ficha_medica_actual.estado_texto }}</span></td>
+          <td><a href="{% url 'medico:en_blanco' a.pk %}" class="boton chico secundario">Ficha en blanco</a></td>
+        </tr>
+      {% endfor %}
+      {% for a in sin_ficha %}
+        <tr>
+          <td><a href="{{ a.get_absolute_url }}">{{ a }}</a></td>
+          <td class="oculto-movil">{{ a.categorias_texto }}</td>
+          <td><span class="semaforo sin_ficha">Sin ficha</span></td>
+          <td><a href="{% url 'medico:en_blanco' a.pk %}" class="boton chico secundario">Ficha en blanco</a></td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+
+{% if por_vencer %}
+<div class="panel" style="border-left:3px solid var(--naranja);">
+  <div class="encabezado-panel">
+    <h2>
+      <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" style="color:var(--naranja)">
+        <circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>
+      </svg>
+      Aptos que vencen pronto
+    </h2>
+    <div class="relleno"></div>
+    <a href="{% url 'medico:control' %}" class="ver-todo">
+      Ver todo
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M4 12h15M13.5 6.5 20 12l-6.5 5.5"/>
+      </svg>
+    </a>
+  </div>
+  <div class="tabla-scroll">
+    <table class="tabla">
+      <thead><tr><th>Alumna</th><th>Vence</th><th></th></tr></thead>
+      <tbody>
+      {% for a in por_vencer %}
+        <tr>
+          <td><a href="{{ a.get_absolute_url }}">{{ a }}</a></td>
+          <td><span class="semaforo por_vencer">{{ a.ficha_medica_actual.fecha_vencimiento|date:"d/m/Y" }}</span></td>
+          <td><a href="{% url 'medico:en_blanco' a.pk %}" class="boton chico secundario">Ficha en blanco</a></td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+
+{% if user.es_subcomision and vencimientos %}
+<div class="panel">
+  <div class="encabezado-panel">
+    <h2>
+      <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+        <path d="M3.5 9.5 12 4l8.5 5.5"/><path d="M5.5 10v8M18.5 10v8M9.5 10v8M14.5 10v8"/>
+        <path d="M3.5 20.5h17"/>
+      </svg>
+      Institucional
+    </h2>
+    <div class="relleno"></div>
+    <a href="{% url 'core:vencimientos' %}" class="ver-todo">
+      Ver todo
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M4 12h15M13.5 6.5 20 12l-6.5 5.5"/>
+      </svg>
+    </a>
+  </div>
+  <div class="tabla-scroll">
+    <table class="tabla">
+      <thead><tr><th>Qué</th><th>Vence</th><th class="oculto-movil">Responsable</th></tr></thead>
+      <tbody>
+      {% for v in vencimientos %}
+        <tr>
+          <td><a href="{% url 'core:vencimiento_editar' v.pk %}">{{ v.descripcion }}</a></td>
+          <td><span class="semaforo {% if v.estado == 'vencido' %}vencida{% elif v.estado == 'por_vencer' %}por_vencer{% else %}vigente{% endif %}">{{ v.fecha_vencimiento|date:"d/m/Y" }}</span></td>
+          <td class="oculto-movil">{{ v.responsable|default:"—" }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+
+<div class="encabezado-panel">
+  <h2>
+    <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+      <circle cx="8.5" cy="8" r="3"/><circle cx="16.5" cy="9.5" r="2.4"/>
+      <path d="M2.5 19.5c0-3.1 2.7-5 6-5s6 1.9 6 5"/><path d="M15 14.8c3 .3 5 2 5 4.7"/>
+    </svg>
+    Categorías
+  </h2>
+  <div class="relleno"></div>
+  <a href="{% url 'core:categorias' %}" class="ver-todo">
+    Ver todo
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <path d="M4 12h15M13.5 6.5 20 12l-6.5 5.5"/>
+    </svg>
+  </a>
+</div>
+
+<div class="cats">
+  {% for c in categorias %}
+    <a href="{% url 'core:categorias' %}" class="cat">
+      <div class="titulo">
+        <span class="icono">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+            <path d="M8.5 3.5 4 5.5v4h3v11h10v-11h3v-4l-4.5-2a3.5 3.5 0 0 1-7 0Z"/>
+          </svg>
+        </span>
+        <b>{{ c.nombre }}</b>
+      </div>
+      <div class="inscriptas">{{ c.cantidad_inscriptas }} inscripta{{ c.cantidad_inscriptas|pluralize:"s" }}</div>
+      <div class="horarios">
+        {% for h in c.horarios.all %}{{ h }}<br>{% empty %}Sin horarios cargados{% endfor %}
+      </div>
+      {% if c.profesor %}
+        <span class="profe asignado">Prof. {{ c.profesor }}</span>
+      {% else %}
+        <span class="profe">Sin profesor asignado</span>
+      {% endif %}
+    </a>
+  {% empty %}
+    <div class="vacio" style="grid-column:1/-1;">
+      <p>Todavía no hay categorías cargadas.</p>
+      {% if user.es_subcomision %}<a href="{% url 'core:categoria_nueva' %}" class="boton">Crear la primera</a>{% endif %}
+    </div>
+  {% endfor %}
+</div>
+
+<div class="lema-pie">
+  <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+    <circle cx="12" cy="12" r="9"/><path d="M12 3c3.5 3 5 6 5 9s-1.5 6-5 9"/>
+    <path d="M3.5 9c4 .5 8 2.5 11 6"/><path d="M20.5 9c-4 .5-8 2.5-11 6"/>
+  </svg>
+  UN CLUB, UNA FAMILIA, UN OBJETIVO: <b>VAMOS ARGENTINO!</b>
+</div>
+{% endblock %}

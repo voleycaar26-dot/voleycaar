@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block titulo %}{{ titulo|default:"Formulario" }}{% endblock %}
+
+{% block contenido %}
+<h1>{{ titulo|default:"Formulario" }}</h1>
+
+<div class="tarjeta">
+  <form method="post" enctype="multipart/form-data">
+    {% csrf_token %}
+    <div class="fila">
+      {% for campo in form %}
+        {% if campo.field.widget.input_type == 'checkbox' %}
+          <div class="campo-check">
+            {{ campo }} <label for="{{ campo.id_for_label }}">{{ campo.label }}</label>
+          </div>
+        {% else %}
+          <div class="campo">
+            <label for="{{ campo.id_for_label }}">{{ campo.label }}</label>
+            {{ campo }}
+            {% if campo.help_text %}<div class="ayuda">{{ campo.help_text }}</div>{% endif %}
+            {% for e in campo.errors %}<div class="error">{{ e }}</div>{% endfor %}
+          </div>
+        {% endif %}
+      {% endfor %}
+    </div>
+    <div class="acciones" style="margin-top:12px;">
+      <button type="submit" class="boton">Guardar</button>
+      <a href="javascript:history.back()" class="boton secundario">Cancelar</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

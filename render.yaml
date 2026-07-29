@@ -1,0 +1,26 @@
+services:
+  - type: web
+    name: caar-voley
+    runtime: python
+    buildCommand: "./build.sh"
+    startCommand: "gunicorn config.wsgi:application"
+    envVars:
+      - key: SECRET_KEY
+        generateValue: true
+      - key: DEBUG
+        value: "False"
+      - key: PYTHON_VERSION
+        value: "3.12.4"
+      # Contraseña del usuario admin en la carga inicial. Si se deja vacía,
+      # el deploy genera una al azar y la escribe en el log del build.
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: DATABASE_URL
+        fromDatabase:
+          name: caar-voley-db
+          property: connectionString
+
+databases:
+  - name: caar-voley-db
+    databaseName: caar_voley
+    plan: free

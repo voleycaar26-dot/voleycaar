@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% block titulo %}{{ titulo }}{% endblock %}
+
+{% block contenido %}
+<h1>Ficha médica</h1>
+<p class="subtitulo">{{ alumna }} · {{ alumna.edad }} años</p>
+
+<div class="mensaje info">
+  Son datos de salud de una persona menor de edad. Se cargan solo con el certificado
+  del profesional a la vista y quedan restringidos a la subcomisión.
+</div>
+
+<form method="post" enctype="multipart/form-data">
+  {% csrf_token %}
+
+  <div class="tarjeta">
+    <h3>Apto deportivo</h3>
+    <div class="campo-check">{{ form.apto }} <label for="{{ form.apto.id_for_label }}">{{ form.apto.label }}</label></div>
+    <div class="fila">
+      {% for campo in form %}
+        {% if campo.name in "fecha_emision,fecha_vencimiento,profesional,matricula" %}
+          <div class="campo">
+            <label for="{{ campo.id_for_label }}">{{ campo.label }}</label>
+            {{ campo }}
+            {% if campo.help_text %}<div class="ayuda">{{ campo.help_text }}</div>{% endif %}
+            {% for e in campo.errors %}<div class="error">{{ e }}</div>{% endfor %}
+          </div>
+        {% endif %}
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="tarjeta">
+    <h3>Cobertura y datos clínicos</h3>
+    <div class="fila">
+      {% for campo in form %}
+        {% if campo.name in "obra_social,nro_afiliado,grupo_sanguineo,alergias,medicacion,antecedentes" %}
+          <div class="campo">
+            <label for="{{ campo.id_for_label }}">{{ campo.label }}</label>
+            {{ campo }}
+            {% for e in campo.errors %}<div class="error">{{ e }}</div>{% endfor %}
+          </div>
+        {% endif %}
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="tarjeta">
+    <h3>Contacto de emergencia</h3>
+    <div class="fila">
+      {% for campo in form %}
+        {% if campo.name in "emergencia_nombre,emergencia_telefono,emergencia_vinculo" %}
+          <div class="campo">
+            <label for="{{ campo.id_for_label }}">{{ campo.label }}</label>
+            {{ campo }}
+          </div>
+        {% endif %}
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="tarjeta">
+    <h3>Respaldo</h3>
+    <div class="campo">
+      <label for="{{ form.archivo_original.id_for_label }}">{{ form.archivo_original.label }}</label>
+      {{ form.archivo_original }}
+      <div class="ayuda">{{ form.archivo_original.help_text }}</div>
+    </div>
+    <div class="campo">
+      <label for="{{ form.observaciones.id_for_label }}">{{ form.observaciones.label }}</label>
+      {{ form.observaciones }}
+    </div>
+  </div>
+
+  <div class="acciones">
+    <button type="submit" class="boton">Guardar ficha</button>
+    <a href="{{ alumna.get_absolute_url }}" class="boton secundario">Cancelar</a>
+  </div>
+</form>
+{% endblock %}
