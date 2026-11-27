@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block titulo %}Calendario{% endblock %}
+
+{% block contenido %}
+<h1>Calendario</h1>
+<p class="subtitulo">
+  Partidos, reuniones y vencimientos del club en un solo lugar.
+</p>
+
+<div class="barra-mes">
+  <a href="?mes={{ mes_anterior }}" class="paso" aria-label="Mes anterior">‹</a>
+  <span class="nombre-mes">{{ titulo_mes }}</span>
+  <a href="?mes={{ mes_siguiente }}" class="paso" aria-label="Mes siguiente">›</a>
+  {% if not es_mes_actual %}
+    <a href="{% url 'agenda:calendario' %}" class="boton secundario chico">Hoy</a>
+  {% endif %}
+  <div class="relleno"></div>
+  {% if user.es_subcomision or user.es_profesor %}
+    <a href="{% url 'agenda:nuevo' %}" class="boton chico">Nuevo evento</a>
+  {% endif %}
+</div>
+
+<div class="calendario">
+  <div class="encabezado-dias">
+    {% for d in dias %}<div>{{ d }}</div>{% endfor %}
+  </div>
+  {% for semana in semanas %}
+    <div class="semana">
+      {% for dia in semana %}
+        <div class="dia{% if not dia.del_mes %} fuera{% endif %}{% if dia.es_hoy %} hoy{% endif %}">
+          <div class="numero-dia">{{ dia.fecha|date:"j" }}</div>
+          {% for c in dia.cosas %}
+            <a href="{{ c.url }}" class="cosa {{ c.clase }}" title="{{ c.titulo }}{% if c.detalle %} · {{ c.detalle }}{% endif %}">
+              {% if c.hora %}<b>{{ c.hora|time:"H:i" }}</b> {% endif %}{{ c.titulo }}
+            </a>
+          {% endfor %}
+        </div>
+      {% endfor %}
+    </div>
+  {% endfor %}
+</div>
+
+<h2>Agenda de {{ titulo_mes }}</h2>
+<div class="agenda-mes">
+  {% for c in agenda %}
+    <a href="{{ c.url }}" class="renglon-agenda">
+      <div class="cuando">
+        <b>{{ c.fecha|date:"d/m" }}</b>
+        <small>{{ c.fecha|date:"D" }}{% if c.hora %} · {{ c.hora|time:"H:i" }}{% endif %}</small>
+      </div>
+      <span class="marca {{ c.clase }}"></span>
+      <div class="que">
+        <b>{{ c.titulo }}</b>
+        {% if c.detalle %}<small>{{ c.detalle }}</small>{% endif %}
+      </div>
+    </a>
+  {% empty %}
+    <div class="vacio">
+      <p>No hay nada agendado en {{ titulo_mes }}.</p>
+      {% if user.es_subcomision or user.es_profesor %}
+        <a href="{% url 'agenda:nuevo' %}" class="boton">Agendar algo</a>
+      {% endif %}
+    </div>
+  {% endfor %}
+</div>
+
+<div class="referencias">
+  <span><i class="marca partido"></i> Partido</span>
+  <span><i class="marca reunion"></i> Reunión</span>
+  <span><i class="marca torneo"></i> Torneo</span>
+  <span><i class="marca viaje"></i> Viaje</span>
+  <span><i class="marca entrenamiento"></i> Entrenamiento</span>
+  {% if user.es_subcomision %}<span><i class="marca vencimiento"></i> Vencimiento</span>{% endif %}
+</div>
+{% endblock %}

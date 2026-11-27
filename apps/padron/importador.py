@@ -40,8 +40,8 @@ def procesar_csv(archivo, categoria_por_defecto=None, simular=True):
     campos = {(c or "").strip().lower() for c in (lector.fieldnames or [])}
 
     resumen = {
-        "creadas": [],
-        "actualizadas": [],
+        "creados": [],
+        "actualizados": [],
         "errores": [],
         "inscripciones": 0,
         "simulado": simular,
@@ -92,7 +92,7 @@ def procesar_csv(archivo, categoria_por_defecto=None, simular=True):
             if not simular:
                 alumno.save()
 
-            (resumen["creadas"] if nueva else resumen["actualizadas"]).append(
+            (resumen["creados"] if nueva else resumen["actualizados"]).append(
                 f"{apellido}, {nombre}"
             )
 

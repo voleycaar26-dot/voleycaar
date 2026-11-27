@@ -1,0 +1,87 @@
+<div class="encabezado">
+  <p class="actividad">{{ CLUB.actividad }}</p>
+  <h1>Ficha médica del deportista</h1>
+  <p class="club">{{ CLUB.nombre }} · {{ CLUB.localidad }}</p>
+</div>
+
+{% if en_blanco %}
+<div class="aviso">
+  Completar con el profesional de la salud. Una vez firmada y sellada, entregarla a la
+  subcomisión. Sin apto médico vigente el deportista no puede entrenar ni competir.
+</div>
+{% endif %}
+
+<h2>Datos del deportista</h2>
+<table>
+  <tr>
+    <td width="55%"><span class="etiqueta">Apellido y nombre</span><span class="valor">{{ alumno.apellido }}, {{ alumno.nombre }}</span></td>
+    <td width="22%"><span class="etiqueta">DNI</span><span class="valor">{{ alumno.dni }}</span></td>
+    <td width="23%"><span class="etiqueta">Nacimiento</span><span class="valor">{{ alumno.fecha_nacimiento|date:"d/m/Y" }}</span></td>
+  </tr>
+  <tr>
+    <td><span class="etiqueta">Domicilio</span><span class="valor">{{ alumno.direccion }}{% if alumno.localidad %}, {{ alumno.localidad }}{% endif %}</span></td>
+    <td><span class="etiqueta">Edad</span><span class="valor">{{ alumno.edad }} años</span></td>
+    <td><span class="etiqueta">Categoría</span><span class="valor">{{ alumno.categorias_texto }}</span></td>
+  </tr>
+</table>
+
+<h2>Cobertura</h2>
+<table>
+  <tr>
+    <td width="50%"><span class="etiqueta">Obra social / prepaga</span><span class="valor">{% if ficha %}{{ ficha.obra_social }}{% endif %}</span></td>
+    <td width="30%"><span class="etiqueta">N.º de afiliada</span><span class="valor">{% if ficha %}{{ ficha.nro_afiliado }}{% endif %}</span></td>
+    <td width="20%"><span class="etiqueta">Grupo sanguíneo</span><span class="valor">{% if ficha and ficha.grupo_sanguineo != 'ND' %}{{ ficha.get_grupo_sanguineo_display }}{% endif %}</span></td>
+  </tr>
+</table>
+
+<h2>Antecedentes</h2>
+<table>
+  <tr><td><span class="etiqueta">Alergias</span><span class="valor">{% if ficha %}{{ ficha.alergias }}{% endif %}&nbsp;</span></td></tr>
+  <tr><td><span class="etiqueta">Medicación habitual</span><span class="valor">{% if ficha %}{{ ficha.medicacion }}{% endif %}&nbsp;</span></td></tr>
+  <tr><td><span class="etiqueta">Antecedentes / lesiones previas</span><span class="valor">{% if ficha %}{{ ficha.antecedentes }}{% endif %}&nbsp;</span></td></tr>
+  <tr><td><span class="etiqueta">Observaciones</span><span class="valor">{% if ficha %}{{ ficha.observaciones }}{% endif %}&nbsp;</span></td></tr>
+</table>
+
+<h2>Contacto de emergencia</h2>
+<table>
+  <tr>
+    <td width="45%"><span class="etiqueta">Nombre</span><span class="valor">{% if ficha %}{{ ficha.emergencia_nombre }}{% elif alumno.tutor_principal %}{{ alumno.tutor_principal.nombre }} {{ alumno.tutor_principal.apellido }}{% endif %}</span></td>
+    <td width="30%"><span class="etiqueta">Teléfono</span><span class="valor">{% if ficha %}{{ ficha.emergencia_telefono }}{% elif alumno.tutor_principal %}{{ alumno.tutor_principal.telefono }}{% endif %}</span></td>
+    <td width="25%"><span class="etiqueta">Vínculo</span><span class="valor">{% if ficha %}{{ ficha.emergencia_vinculo }}{% elif alumno.tutor_principal %}{{ alumno.tutor_principal.get_vinculo_display }}{% endif %}</span></td>
+  </tr>
+</table>
+
+<h2>Apto médico</h2>
+<table>
+  <tr>
+    <td width="34%"><span class="etiqueta">Fecha de emisión</span><span class="valor">{% if ficha %}{{ ficha.fecha_emision|date:"d/m/Y" }}{% endif %}</span></td>
+    <td width="33%"><span class="etiqueta">Válido hasta</span><span class="valor">{% if ficha %}{{ ficha.fecha_vencimiento|date:"d/m/Y" }}{% endif %}</span></td>
+    <td width="33%"><span class="etiqueta">Estado</span>
+      <span class="valor">
+        {% if ficha %}<span class="estado {% if ficha.estado == 'vigente' %}ok{% else %}mal{% endif %}">{{ ficha.estado_texto }}</span>{% endif %}
+      </span>
+    </td>
+  </tr>
+  <tr>
+    <td colspan="2"><span class="etiqueta">Profesional interviniente</span><span class="valor">{% if ficha %}{{ ficha.profesional }}{% endif %}</span></td>
+    <td><span class="etiqueta">Matrícula</span><span class="valor">{% if ficha %}{{ ficha.matricula }}{% endif %}</span></td>
+  </tr>
+</table>
+
+<p style="font-size:9pt;margin-top:14px;line-height:1.5;">
+  Certifico que el deportista mencionado fue examinado y se encuentra
+  <strong>en condiciones de realizar actividad física y deportiva de competencia</strong>.
+</p>
+
+<table class="firma">
+  <tr>
+    <td width="48%"><div class="linea-firma">Firma y sello del profesional</div></td>
+    <td width="4%"></td>
+    <td width="48%"><div class="linea-firma">Firma del padre, madre o tutor</div></td>
+  </tr>
+</table>
+
+<div class="pie">
+  {{ CLUB.nombre }} · {{ CLUB.actividad }} · {{ CLUB.instagram }}<br>
+  Documento generado el {{ hoy|date:"d/m/Y" }}. Contiene datos de salud: uso restringido.
+</div>

@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% block titulo %}Liga{% endblock %}
+
+{% block contenido %}
+<h1>{% if categoria %}Liga · {{ categoria.nombre }}{% else %}Liga{% endif %}</h1>
+<p class="subtitulo">
+  Los equipos que compiten. Cada uno se arma eligiendo de su categoría quiénes
+  participan, con su número de camiseta.
+</p>
+
+<form method="get" class="filtros">
+  <div class="campo">
+    <label for="categoria">Categoría</label>
+    <select name="categoria" id="categoria" onchange="this.form.submit()">
+      <option value="">Todas</option>
+      {% for c in categorias %}
+        <option value="{{ c.pk }}" {% if categoria and categoria.pk == c.pk %}selected{% endif %}>
+          {{ c.temporada.anio }} · {{ c.nombre }}
+        </option>
+      {% endfor %}
+    </select>
+  </div>
+</form>
+
+{% if puede_armar %}
+<div class="acciones">
+  <a href="{% url 'partidos:equipo_nuevo' %}" class="boton">Armar un equipo</a>
+</div>
+{% endif %}
+
+{% if sin_devolver %}
+<div class="panel" style="border-left:3px solid var(--naranja);">
+  <div class="encabezado-panel">
+    <h2>
+      <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" style="color:var(--naranja)">
+        <path d="M12 3.5 21 19.5H3Z"/><path d="M12 9.5v4.5M12 16.8v.2"/>
+      </svg>
+      Camisetas sin devolver ({{ sin_devolver|length }})
+    </h2>
+  </div>
+  <div class="tabla-scroll">
+    <table class="tabla">
+      <thead><tr><th>N°</th><th>Jugador</th><th class="oculto-movil">Equipo</th><th></th></tr></thead>
+      <tbody>
+      {% for i in sin_devolver %}
+        <tr>
+          <td><b>{{ i.numero }}</b></td>
+          <td>{{ i.jugador }}</td>
+          <td class="oculto-movil">{{ i.equipo.nombre }}</td>
+          <td><a href="{% url 'partidos:plantel' i.equipo.pk %}" class="boton chico secundario">Marcar devuelta</a></td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+
+<div class="cats">
+  {% for e in equipos %}
+    <a href="{% url 'partidos:equipo' e.pk %}" class="cat">
+      <div class="titulo">
+        <span class="icono">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+            <path d="M8.5 3.5 4 5.5v4h3v11h10v-11h3v-4l-4.5-2a3.5 3.5 0 0 1-7 0Z"/>
+          </svg>
+        </span>
+        <b>{{ e.nombre }}</b>
+      </div>
+      <div class="inscriptos">{{ e.integrantes.count }} jugador{{ e.integrantes.count|pluralize:"es" }}</div>
+      <div class="horarios">
+        {{ e.categoria.nombre }} · {{ e.categoria.temporada.anio }}<br>
+        {{ e.partidos.count }} partido{{ e.partidos.count|pluralize:"s" }}
+        {% if e.torneo %}<br>{{ e.torneo }}{% endif %}
+      </div>
+      {% if e.camisetas_sin_devolver %}
+        <span class="profe">Faltan {{ e.camisetas_sin_devolver }} camisetas</span>
+      {% else %}
+        <span class="profe asignado">Camisetas al día</span>
+      {% endif %}
+    </a>
+  {% empty %}
+    <div class="vacio" style="grid-column:1/-1;">
+      <p>Todavía no hay equipos armados.</p>
+      {% if puede_armar %}<a href="{% url 'partidos:equipo_nuevo' %}" class="boton">Armar el primero</a>{% endif %}
+    </div>
+  {% endfor %}
+</div>
+{% endblock %}

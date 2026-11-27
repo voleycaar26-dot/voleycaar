@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% block titulo %}Recordatorios{% endblock %}
+
+{% block contenido %}
+<div class="acciones">
+  <a href="{% url 'core:tablero' %}" class="boton secundario chico">← Tablero</a>
+</div>
+
+<h1>Recordatorios</h1>
+<p class="subtitulo">
+  Lo que hay que hacer y no tiene papel de por medio. Para lo que vence con
+  consecuencia institucional está <a href="{% url 'core:vencimientos' %}">Institucional</a>.
+</p>
+
+{% if puede_editar %}
+<form method="post" action="{% url 'agenda:recordatorio_nuevo' %}" class="alta-recordatorio">
+  {% csrf_token %}
+  <input type="hidden" name="volver" value="{% url 'agenda:recordatorios' %}">
+  <input type="text" name="texto" maxlength="160" required
+         placeholder="Llamar al padre de Martina, comprar vendas...">
+  <input type="date" name="fecha" aria-label="Para cuándo (opcional)">
+  <button type="submit" class="boton">Agregar</button>
+</form>
+{% endif %}
+
+<div class="panel">
+  <div class="encabezado-panel"><h2>Pendientes ({{ pendientes|length }})</h2></div>
+  <div class="lista-recordatorios">
+    {% for r in pendientes %}
+      <div class="recordatorio{% if r.vencido %} atrasado{% elif r.es_para_hoy %} para-hoy{% endif %}">
+        {% if puede_editar %}
+          <form method="post" action="{% url 'agenda:recordatorio_alternar' r.pk %}">
+            {% csrf_token %}
+            <input type="hidden" name="volver" value="{% url 'agenda:recordatorios' %}">
+            <button type="submit" class="tildar" aria-label="Marcar como hecho" title="Marcar como hecho"></button>
+          </form>
+        {% endif %}
+        <div class="texto">
+          {{ r.texto }}
+          <small>
+            {% if r.fecha %}
+              {% if r.vencido %}Era para el {{ r.fecha|date:"d/m/Y" }}
+              {% elif r.es_para_hoy %}Para hoy
+              {% else %}Para el {{ r.fecha|date:"d/m/Y" }}{% endif %} ·
+            {% endif %}
+            Lo anotó {{ r.creado_por|default:"alguien que ya no está" }}
+          </small>
+        </div>
+        {% if puede_editar %}
+          <form method="post" action="{% url 'agenda:recordatorio_borrar' r.pk %}">
+            {% csrf_token %}
+            <input type="hidden" name="volver" value="{% url 'agenda:recordatorios' %}">
+            <button type="submit" class="borrar" aria-label="Borrar" title="Borrar">×</button>
+          </form>
+        {% endif %}
+      </div>
+    {% empty %}
+      <p class="subtitulo" style="margin:0;">No hay nada pendiente.</p>
+    {% endfor %}
+  </div>
+</div>
+
+{% if hechos %}
+<div class="panel">
+  <div class="encabezado-panel"><h2>Hechos</h2></div>
+  <div class="lista-recordatorios">
+    {% for r in hechos %}
+      <div class="recordatorio hecho-ya">
+        {% if puede_editar %}
+          <form method="post" action="{% url 'agenda:recordatorio_alternar' r.pk %}">
+            {% csrf_token %}
+            <input type="hidden" name="volver" value="{% url 'agenda:recordatorios' %}">
+            <button type="submit" class="tildar hecho" aria-label="Volver a pendiente" title="Volver a pendiente"></button>
+          </form>
+        {% endif %}
+        <div class="texto">{{ r.texto }}</div>
+        {% if puede_editar %}
+          <form method="post" action="{% url 'agenda:recordatorio_borrar' r.pk %}">
+            {% csrf_token %}
+            <input type="hidden" name="volver" value="{% url 'agenda:recordatorios' %}">
+            <button type="submit" class="borrar" aria-label="Borrar" title="Borrar">×</button>
+          </form>
+        {% endif %}
+      </div>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
+{% endblock %}

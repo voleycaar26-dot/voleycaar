@@ -11,7 +11,7 @@ Dos decisiones que conviene entender antes de tocar nada:
 
 2. Los campos clínicos (alergias, medicación, antecedentes) solo los ve la
    subcomisión. El profesor ve el semáforo: vigente, por vencer, vencido.
-   Eso le alcanza para decidir si la chica entrena y compite.
+   Eso le alcanza para decidir si el jugador entrena y compite.
 
 Antes de cargar datos: pedile a Carina la ficha que ya armó y ajustá estos
 campos a ese formulario. Si el sistema imprime algo distinto a lo que las
@@ -42,14 +42,14 @@ class FichaMedica(models.Model):
         "padron.Alumno",
         on_delete=models.CASCADE,
         related_name="fichas_medicas",
-        verbose_name="alumna",
+        verbose_name="jugador",
     )
 
     # -- Apto deportivo -----------------------------------------------------
     apto = models.BooleanField(
         "apta para la práctica deportiva",
         default=True,
-        help_text="Si el profesional no otorga el apto, se desmarca y la alumna no compite.",
+        help_text="Si el profesional no otorga el apto, se desmarca y el jugador no compite.",
     )
     fecha_emision = models.DateField("fecha de emisión", default=timezone.localdate)
     fecha_vencimiento = models.DateField(

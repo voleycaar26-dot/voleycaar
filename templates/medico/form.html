@@ -3,7 +3,7 @@
 
 {% block contenido %}
 <h1>Ficha médica</h1>
-<p class="subtitulo">{{ alumna }} · {{ alumna.edad }} años</p>
+<p class="subtitulo">{{ jugador }} · {{ jugador.edad }} años</p>
 
 <div class="mensaje info">
   Son datos de salud de una persona menor de edad. Se cargan solo con el certificado
@@ -74,7 +74,7 @@
 
   <div class="acciones">
     <button type="submit" class="boton">Guardar ficha</button>
-    <a href="{{ alumna.get_absolute_url }}" class="boton secundario">Cancelar</a>
+    <a href="{{ jugador.get_absolute_url }}" class="boton secundario">Cancelar</a>
   </div>
 </form>
 {% endblock %}

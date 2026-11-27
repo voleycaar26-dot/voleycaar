@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block titulo %}Sorteos {{ anio }}{% endblock %}
+
+{% block contenido %}
+<div class="acciones">
+  <a href="{% url 'cuotas:sorteos' %}" class="boton secundario chico">← Sorteos</a>
+  <a href="?anio={{ anio }}&pdf=1" target="_blank" rel="noopener" class="boton chico">Descargar PDF</a>
+</div>
+
+<h1>Sorteos {{ anio }}</h1>
+<p class="subtitulo">
+  {% if filas %}
+    {{ filas|length }} sorteo{{ filas|length|pluralize }} · {{ premios_totales }} premio{{ premios_totales|pluralize }} sorteado{{ premios_totales|pluralize }},
+    {{ premios_entregados }} entregado{{ premios_entregados|pluralize }}.
+  {% else %}
+    No hubo sorteos en {{ anio }}.
+  {% endif %}
+</p>
+
+{% if anios|length > 1 %}
+<form method="get" class="filtros">
+  <div class="campo" style="flex:0 1 160px;">
+    <label for="anio">Año</label>
+    <select name="anio" id="anio" onchange="this.form.submit()">
+      {% for a in anios %}<option value="{{ a }}" {% if a == anio %}selected{% endif %}>{{ a }}</option>{% endfor %}
+    </select>
+  </div>
+</form>
+{% endif %}
+
+{% if filas %}
+<div class="tabla-scroll">
+  <table class="tabla">
+    <thead>
+      <tr><th>Mes</th><th>Premio</th><th>Número</th><th>Ganador</th><th class="oculto-movil">Chances</th><th>Entrega</th></tr>
+    </thead>
+    <tbody>
+      {% for f in filas %}
+        {% for p in f.premios %}
+          <tr>
+            <td>
+              {% if forloop.first %}
+                <a href="{% url 'cuotas:sorteo' f.sorteo.pk %}">{{ f.sorteo.periodo|date:"F"|capfirst }}</a>
+                <div class="ayuda">{{ f.participantes }} participante{{ f.participantes|pluralize }}</div>
+              {% endif %}
+            </td>
+            <td>{{ p.puesto }}.º · {{ p.premio }}</td>
+            <td>{% if p.numero is not None %}<span class="numero-sorteo">{{ p.numero|stringformat:"03d" }}</span>{% else %}—{% endif %}</td>
+            <td>{% if p.ganador %}{{ p.ganador }}{% else %}<span class="ayuda">Falta sortear</span>{% endif %}</td>
+            <td class="oculto-movil">{{ p.chances|default:"—" }}</td>
+            <td>
+              {% if p.entregado %}<span class="semaforo vigente">{{ p.entregado|date:"d/m" }}</span>
+              {% elif p.ganador %}<span class="semaforo por_vencer">Pendiente</span>
+              {% else %}—{% endif %}
+            </td>
+          </tr>
+        {% endfor %}
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+{% if mas_de_una %}
+  <div class="tarjeta" style="margin-top:16px;">
+    <h3>Ganaron más de una vez</h3>
+    {% for jugador, meses in mas_de_una %}
+      <div class="dato">{{ jugador }} · {% for m in meses %}{{ m|date:"F"|lower }}{% if not forloop.last %}, {% endif %}{% endfor %}</div>
+    {% endfor %}
+    <p class="ayuda">Puede pasar: quien paga siempre el día 1 tiene más números todos los meses.</p>
+  </div>
+{% endif %}
+{% endif %}
+{% endblock %}

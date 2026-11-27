@@ -7,10 +7,10 @@
 
 {% if bloqueadas %}
 <div class="tarjeta" style="border-left:4px solid #d94848;">
-  <h3>No habilitadas ({{ bloqueadas|length }})</h3>
+  <h3>No habilitados ({{ bloqueadas|length }})</h3>
   <div class="tabla-scroll">
     <table class="tabla">
-      <thead><tr><th>Alumna</th><th class="oculto-movil">Categoría</th><th>Motivo</th><th></th></tr></thead>
+      <thead><tr><th>Jugador</th><th class="oculto-movil">Categoría</th><th>Motivo</th><th></th></tr></thead>
       <tbody>
       {% for a in bloqueadas %}
         <tr>
@@ -33,7 +33,7 @@
   <h3>Vencen dentro de 30 días ({{ grupos.por_vencer|length }})</h3>
   <div class="tabla-scroll">
     <table class="tabla">
-      <thead><tr><th>Alumna</th><th class="oculto-movil">Categoría</th><th>Vence</th><th></th></tr></thead>
+      <thead><tr><th>Jugador</th><th class="oculto-movil">Categoría</th><th>Vence</th><th></th></tr></thead>
       <tbody>
       {% for a in grupos.por_vencer %}
         <tr>
@@ -57,7 +57,7 @@
   <h3>Al día ({{ grupos.vigente|length }})</h3>
   <div class="tabla-scroll">
     <table class="tabla">
-      <thead><tr><th>Alumna</th><th class="oculto-movil">Categoría</th><th>Vence</th></tr></thead>
+      <thead><tr><th>Jugador</th><th class="oculto-movil">Categoría</th><th>Vence</th></tr></thead>
       <tbody>
       {% for a in grupos.vigente %}
         <tr>

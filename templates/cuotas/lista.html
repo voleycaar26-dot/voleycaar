@@ -1,0 +1,160 @@
+{% extends "base.html" %}
+{% block titulo %}Cobranza{% endblock %}
+
+{% block contenido %}
+<h1>Cobranza</h1>
+<p class="subtitulo">
+  {% if filtro_periodo %}Período {{ filtro_periodo }}. {% endif %}
+  {{ cantidad }} cuota{{ cantidad|pluralize:"s" }} en lo que estás mirando.
+</p>
+
+<div class="acciones">
+  <a href="{% url 'cuotas:generar' %}" class="boton">Emitir cuotas del mes</a>
+  <a href="?estado=vencida" class="boton secundario">Ver solo las vencidas</a>
+  <a href="{% url 'cuotas:recordatorios' %}" class="boton secundario">Recordar deudas por WhatsApp</a>
+  <a href="{% url 'cuotas:sorteos' %}" class="boton secundario">Sorteo del mes</a>
+</div>
+
+<div class="grilla" style="margin-bottom:20px;">
+  <div class="metrica">
+    <div class="cuerpo">
+      <div class="numero">$ {{ emitido|floatformat:0 }}</div>
+      <div class="etiqueta">Emitido</div>
+    </div>
+  </div>
+  <div class="metrica bien">
+    <div class="cuerpo">
+      <div class="numero">$ {{ cobrado|floatformat:0 }}</div>
+      <div class="etiqueta">Cobrado</div>
+    </div>
+  </div>
+  <div class="metrica alerta">
+    <div class="cuerpo">
+      <div class="numero">$ {{ adeudado|floatformat:0 }}</div>
+      <div class="etiqueta">Por cobrar</div>
+    </div>
+  </div>
+  {% if exento %}
+  <div class="metrica">
+    <div class="cuerpo">
+      <div class="numero">$ {{ exento|floatformat:0 }}</div>
+      <div class="etiqueta">Exento (becas)</div>
+    </div>
+  </div>
+  {% endif %}
+</div>
+
+<form method="get" class="filtros">
+  <div class="campo">
+    <label for="q">Buscar</label>
+    <input type="text" name="q" id="q" value="{{ buscado }}" placeholder="Apellido, nombre o DNI">
+  </div>
+  <div class="campo">
+    <label for="periodo">Mes</label>
+    <select name="periodo" id="periodo">
+      <option value="">Todos</option>
+      {% for p in periodos %}
+        {% with valor=p|date:"Y-m" %}
+          <option value="{{ valor }}" {% if filtro_periodo == valor %}selected{% endif %}>{{ p|date:"F Y"|capfirst }}</option>
+        {% endwith %}
+      {% endfor %}
+    </select>
+  </div>
+  <div class="campo">
+    <label for="categoria">Categoría</label>
+    <select name="categoria" id="categoria">
+      <option value="">Todas</option>
+      {% for c in categorias %}
+        <option value="{{ c.pk }}" {% if filtro_categoria == c.pk|stringformat:"s" %}selected{% endif %}>{{ c.nombre }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="campo">
+    <label for="estado">Estado</label>
+    <select name="estado" id="estado">
+      <option value="">Todas</option>
+      <option value="impaga" {% if filtro_estado == 'impaga' %}selected{% endif %}>Con saldo</option>
+      <option value="vencida" {% if filtro_estado == 'vencida' %}selected{% endif %}>Vencidas</option>
+      <option value="pagada" {% if filtro_estado == 'pagada' %}selected{% endif %}>Pagadas</option>
+      <option value="exenta" {% if filtro_estado == 'exenta' %}selected{% endif %}>Exentas</option>
+    </select>
+  </div>
+  <button type="submit" class="boton secundario">Filtrar</button>
+</form>
+
+<div class="tabla-scroll">
+  <table class="tabla">
+    <thead>
+      <tr>
+        <th>Jugador</th>
+        <th class="oculto-movil">Categoría</th>
+        <th>Mes</th>
+        <th>Monto</th>
+        <th class="oculto-movil">Pagado</th>
+        <th>Saldo</th>
+        <th>Estado</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+    {% for c in cuotas %}
+      <tr>
+        <td><a href="{{ c.jugador.get_absolute_url }}">{{ c.jugador }}</a></td>
+        <td class="oculto-movil">{{ c.inscripcion.categoria.nombre }}</td>
+        <td>{{ c.periodo|date:"m/Y" }}</td>
+        <td>$ {{ c.monto|floatformat:0 }}</td>
+        <td class="oculto-movil">$ {{ c.pagado|floatformat:0 }}</td>
+        <td>{% if c.exenta %}—{% else %}$ {{ c.saldo|floatformat:0 }}{% endif %}</td>
+        <td>
+          <span class="semaforo {{ c.semaforo }}">{{ c.estado_texto }}</span>
+          {% if c.estado == 'vencida' %}<div class="ayuda">Venció el {{ c.vencimiento|date:"d/m" }}</div>{% endif %}
+        </td>
+        <td>
+          {% if not c.exenta and c.saldo > 0 %}
+            <div class="acciones" style="margin:0;flex-wrap:nowrap;">
+              <a href="{% url 'cuotas:pago' c.pk %}" class="boton chico">Cobrar</a>
+              {% if c.varias %}
+                <a href="{% url 'cuotas:cobrar_varias' c.inscripcion.alumno_id %}" class="boton chico secundario"
+                   title="Debe {{ c.varias }} meses: cobrarlos juntos">Varios</a>
+              {% endif %}
+              {% if c.whatsapp %}
+                <a href="{% url 'cuotas:recordar' c.inscripcion.alumno_id %}" target="_blank" rel="noopener"
+                   class="boton chico secundario" title="Recordarle la deuda por WhatsApp">WhatsApp</a>
+              {% else %}
+                <a href="{% url 'padron:editar' c.inscripcion.alumno_id %}" class="boton chico secundario"
+                   title="No tiene teléfono para mandarle el recordatorio">Cargar tel.</a>
+              {% endif %}
+            </div>
+          {% else %}
+            <a href="{% url 'cuotas:pago' c.pk %}" class="boton chico secundario">Ver</a>
+          {% endif %}
+        </td>
+      </tr>
+    {% empty %}
+      <tr>
+        <td colspan="8">
+          <div class="vacio">
+            <p>
+              {% if buscado or filtro_periodo or filtro_categoria or filtro_estado %}
+                No hay cuotas que coincidan con el filtro.
+              {% else %}
+                Todavía no hay cuotas emitidas.
+              {% endif %}
+            </p>
+            <a href="{% url 'cuotas:generar' %}" class="boton">Emitir las del mes</a>
+          </div>
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+{% if is_paginated %}
+<div class="acciones" style="margin-top:16px;">
+  {% if page_obj.has_previous %}<a href="?page={{ page_obj.previous_page_number }}" class="boton secundario chico">← Anterior</a>{% endif %}
+  <span class="subtitulo" style="margin:0;">Página {{ page_obj.number }} de {{ page_obj.paginator.num_pages }}</span>
+  {% if page_obj.has_next %}<a href="?page={{ page_obj.next_page_number }}" class="boton secundario chico">Siguiente →</a>{% endif %}
+</div>
+{% endif %}
+{% endblock %}

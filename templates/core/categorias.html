@@ -9,8 +9,8 @@
 <div class="grilla">
 {% for c in categorias %}
   <div class="tarjeta" style="margin:0">
-    <h3>{{ c.nombre }}</h3>
-    <div class="dato"><span class="etiqueta">Inscriptas</span>{{ c.cantidad_inscriptas }}</div>
+    <h3><a href="{% url 'core:categoria' c.pk %}" style="color:#fff;text-decoration:none;">{{ c.nombre }}</a></h3>
+    <div class="dato"><span class="etiqueta">Inscriptos</span>{{ c.cantidad_inscriptos }}</div>
     <div class="dato"><span class="etiqueta">Entrenamientos</span>{{ c.horarios_texto }}</div>
     <div class="dato"><span class="etiqueta">Profesor/a</span>{{ c.profesor|default:"Sin asignar" }}</div>
     {% if c.edad_min or c.edad_max %}
@@ -19,8 +19,12 @@
     {% if user.ve_datos_economicos %}
       <div class="dato"><span class="etiqueta">Arancel mensual</span>$ {{ c.arancel_mensual|floatformat:0 }}</div>
     {% endif %}
+    <div class="dato">
+      <span class="etiqueta">Liga</span>
+      {{ c.equipos.count }} equipo{{ c.equipos.count|pluralize:"s" }}
+    </div>
     <div class="acciones" style="margin:12px 0 0;">
-      <a href="{% url 'padron:lista' %}?categoria={{ c.pk }}" class="boton chico secundario">Ver alumnas</a>
+      <a href="{% url 'core:categoria' c.pk %}" class="boton chico">Abrir</a>
       {% if user.es_subcomision %}<a href="{% url 'core:categoria_editar' c.pk %}" class="boton chico secundario">Editar</a>{% endif %}
     </div>
   </div>

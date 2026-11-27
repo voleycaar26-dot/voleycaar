@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block titulo %}Asistencia{% endblock %}
+
+{% block contenido %}
+<h1>Asistencia</h1>
+<p class="subtitulo">
+  {% if es_hoy %}Entrenamientos de hoy, {{ fecha|date:"l j \d\e F" }}.
+  {% else %}Estás viendo el {{ fecha|date:"l j \d\e F \d\e Y" }}.{% endif %}
+</p>
+
+<form method="get" class="barra-fecha" style="max-width:320px;">
+  <input type="date" name="fecha" value="{{ fecha|date:'Y-m-d' }}" onchange="this.form.submit()">
+  {% if not es_hoy %}<a href="{% url 'asistencia:elegir' %}" class="boton secundario chico">Hoy</a>{% endif %}
+</form>
+
+<div class="cats">
+  {% for t in tarjetas %}
+    <a href="{% url 'asistencia:tomar' t.categoria.pk %}?fecha={{ fecha|date:'Y-m-d' }}" class="cat">
+      <div class="titulo">
+        <span class="icono">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+            <rect x="4" y="4" width="16" height="16" rx="2.5"/>
+            <path d="M8.5 12.3l2.4 2.4 4.6-5"/>
+          </svg>
+        </span>
+        <b>{{ t.categoria.nombre }}</b>
+      </div>
+
+      <div class="inscriptos">{{ t.inscriptos }} inscripto{{ t.inscriptos|pluralize:"s" }}</div>
+
+      {% if t.registradas %}
+        <span class="profe asignado">Tomada · {{ t.registradas }}/{{ t.inscriptos }}</span>
+      {% elif t.inscriptos %}
+        <span class="profe">Sin tomar</span>
+      {% else %}
+        <span class="profe">Sin jugadores</span>
+      {% endif %}
+
+      {% if not t.puede_tomar %}
+        <div class="horarios" style="margin-top:10px;">Solo lectura</div>
+      {% endif %}
+    </a>
+  {% empty %}
+    <div class="vacio" style="grid-column:1/-1;">
+      {% if user.es_profesor %}
+        <p>No tenés categorías asignadas todavía. Pedile a la subcomisión que te asigne.</p>
+      {% else %}
+        <p>No hay categorías activas en la temporada en curso.</p>
+        <a href="{% url 'core:categoria_nueva' %}" class="boton">Crear una categoría</a>
+      {% endif %}
+    </div>
+  {% endfor %}
+</div>
+{% endblock %}

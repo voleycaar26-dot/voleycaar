@@ -1,0 +1,114 @@
+{% extends "base.html" %}
+{% block titulo %}{{ categoria.nombre }}{% endblock %}
+
+{% block contenido %}
+<div class="acciones">
+  <a href="{% url 'core:categorias' %}" class="boton secundario chico">← Categorías</a>
+</div>
+
+<h1>{{ categoria.nombre }}</h1>
+<p class="subtitulo">
+  Temporada {{ categoria.temporada.anio }} ·
+  {% if categoria.profesor %}Prof. {{ categoria.profesor }}{% else %}Sin profesor asignado{% endif %} ·
+  {{ inscripciones|length }} jugador{{ inscripciones|length|pluralize:"es" }}
+</p>
+
+<div class="tarjeta">
+  <h3>Entrenamientos</h3>
+  {% for h in categoria.horarios.all %}
+    <div class="dato">
+      <span class="etiqueta">{{ h.get_dia_display }}</span>
+      {{ h.hora_inicio|time:"H:i" }}–{{ h.hora_fin|time:"H:i" }}{% if h.lugar %} · {{ h.lugar }}{% endif %}
+    </div>
+  {% empty %}
+    <p class="subtitulo" style="margin:0;">Sin horarios cargados.</p>
+  {% endfor %}
+
+  {% if puede_tomar %}
+  <div class="acciones" style="margin:16px 0 0;">
+    <a href="{% url 'asistencia:tomar' categoria.pk %}" class="boton">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+        <rect x="4" y="4" width="16" height="16" rx="2.5"/><path d="M8.5 12.3l2.4 2.4 4.6-5"/>
+      </svg>
+      Tomar asistencia
+    </a>
+    <a href="{% url 'asistencia:historial' categoria.pk %}" class="boton secundario">Historial</a>
+    <a href="{% url 'partidos:liga' %}?categoria={{ categoria.pk }}" class="boton secundario">Liga</a>
+  </div>
+  {% endif %}
+</div>
+
+{% if ultimos %}
+<div class="panel">
+  <div class="encabezado-panel">
+    <h2>Últimos entrenamientos</h2>
+    <div class="relleno"></div>
+    <a href="{% url 'asistencia:historial' categoria.pk %}" class="ver-todo">
+      Ver todo
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M4 12h15M13.5 6.5 20 12l-6.5 5.5"/>
+      </svg>
+    </a>
+  </div>
+  <div class="tabla-scroll">
+    <table class="tabla">
+      <thead><tr><th>Fecha</th><th>Presentes</th><th></th></tr></thead>
+      <tbody>
+      {% for d in ultimos %}
+        <tr>
+          <td>{{ d.fecha|date:"l j/m" }}</td>
+          <td>{{ d.presentes }} de {{ d.total }}</td>
+          <td>
+            <a href="{% url 'asistencia:tomar' categoria.pk %}?fecha={{ d.fecha|date:'Y-m-d' }}"
+               class="boton chico secundario">{% if puede_tomar %}Editar{% else %}Ver{% endif %}</a>
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+
+<div class="panel">
+  <div class="encabezado-panel">
+    <h2>
+      <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+        <circle cx="9" cy="8" r="3.2"/><path d="M2.5 20c0-3.3 2.9-5.3 6.5-5.3s6.5 2 6.5 5.3"/>
+        <path d="M16.4 5.5a3.2 3.2 0 0 1 0 6M18 15c2.1.6 3.5 2.3 3.5 5"/>
+      </svg>
+      Plantel
+    </h2>
+  </div>
+  <div class="tabla-scroll">
+    <table class="tabla">
+      <thead>
+        <tr><th>Jugador</th><th class="oculto-movil">Edad</th><th>Apto médico</th><th>Compite</th></tr>
+      </thead>
+      <tbody>
+      {% for i in inscripciones %}
+        <tr>
+          <td><a href="{{ i.alumno.get_absolute_url }}">{{ i.alumno.apellido }}, {{ i.alumno.nombre }}</a></td>
+          <td class="oculto-movil">{{ i.alumno.edad }}</td>
+          <td>
+            <span class="semaforo {{ i.alumno.estado_medico }}">
+              {% if i.alumno.ficha_medica_actual %}{{ i.alumno.ficha_medica_actual.estado_texto }}{% else %}Sin ficha{% endif %}
+            </span>
+          </td>
+          <td>{% if i.compite %}Sí{% else %}<span class="semaforo sin_ficha">Solo entrena</span>{% endif %}</td>
+        </tr>
+      {% empty %}
+        <tr>
+          <td colspan="4">
+            <div class="vacio">
+              <p>No hay jugadores inscriptos en esta categoría.</p>
+              {% if user.edita_padron %}<a href="{% url 'padron:lista' %}" class="boton">Ir al padrón</a>{% endif %}
+            </div>
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% block titulo %}Asistencia · {{ categoria.nombre }}{% endblock %}
+
+{% block contenido %}
+<div class="acciones">
+  <a href="{% url 'core:categoria' categoria.pk %}" class="boton secundario chico">← {{ categoria.nombre }}</a>
+  <a href="{% url 'asistencia:historial' categoria.pk %}" class="boton secundario chico">Historial</a>
+</div>
+
+<h1>{{ categoria.nombre }}</h1>
+<p class="subtitulo">
+  <b>{{ fecha|date:"l j \d\e F" }}</b>{% if horario %} · {{ horario.hora_inicio|time:"H:i" }}–{{ horario.hora_fin|time:"H:i" }}{% if horario.lugar %} · {{ horario.lugar }}{% endif %}{% endif %}
+  <br>
+  {{ filas|length }} inscripto{{ filas|pluralize:"s" }}.
+  {% if ya_estaba %}Esta fecha ya tenía asistencia cargada: la estás editando.
+  {% else %}Arrancan todos presentes — marcá solo a quienes faltaron.{% endif %}
+</p>
+
+{% if not horario %}
+  <div class="mensaje warning">
+    Ese día la categoría no tiene entrenamiento programado. Se puede cargar
+    igual —para un recuperatorio o un cambio de día—, pero revisá la fecha.
+  </div>
+{% endif %}
+
+<form method="post" id="planilla">
+  {% csrf_token %}
+
+  <div class="barra-fecha">
+    <a href="?fecha={{ dia_anterior|date:'Y-m-d' }}" class="paso" aria-label="Día anterior">‹</a>
+    <input type="date" name="fecha" value="{{ fecha|date:'Y-m-d' }}"
+           max="{{ hoy|date:'Y-m-d' }}" onchange="location='?fecha='+this.value">
+    {% if not es_hoy %}
+      <a href="?fecha={{ dia_siguiente|date:'Y-m-d' }}" class="paso" aria-label="Día siguiente">›</a>
+    {% endif %}
+  </div>
+
+  {% if editable %}
+  <div class="acciones-masivas">
+    <button type="button" class="boton secundario chico" data-todas="presente">Todos presentes</button>
+    <button type="button" class="boton secundario chico" data-todas="ausente">Todos ausentes</button>
+  </div>
+  {% endif %}
+
+  <div class="lista-asistencia">
+    {% for fila in filas %}
+    <div class="fila-jugador{% if fila.nota %} con-nota{% endif %}" data-fila>
+      <div class="quien">
+        <span class="nombre">{{ fila.jugador.apellido }}, {{ fila.jugador.nombre }}</span>
+        {% if fila.jugador.estado_medico != "vigente" %}
+          <span class="semaforo {{ fila.jugador.estado_medico }}">
+            {% if fila.jugador.estado_medico == "sin_ficha" %}Sin ficha{% else %}Apto {{ fila.jugador.estado_medico }}{% endif %}
+          </span>
+        {% endif %}
+      </div>
+
+      <div class="tres-estados">
+        {% for valor, etiqueta, letra in estados %}
+          <input type="radio" id="e{{ fila.inscripcion.pk }}{{ valor }}"
+                 name="estado_{{ fila.inscripcion.pk }}" value="{{ valor }}"
+                 class="op op-{{ valor }}"
+                 {% if fila.estado == valor %}checked{% endif %}
+                 {% if not editable %}disabled{% endif %}>
+          <label for="e{{ fila.inscripcion.pk }}{{ valor }}" title="{{ etiqueta }}">
+            <span class="larga">{{ etiqueta }}</span><span class="corta">{{ letra }}</span>
+          </label>
+        {% endfor %}
+      </div>
+
+      <input type="text" class="nota" name="nota_{{ fila.inscripcion.pk }}"
+             value="{{ fila.nota }}" placeholder="Nota (opcional)"
+             {% if not editable %}disabled{% endif %}>
+    </div>
+    {% empty %}
+      <div class="vacio">
+        <p>No hay jugadores inscriptos en {{ categoria.nombre }}.</p>
+        <a href="{% url 'padron:lista' %}" class="boton">Ir al padrón</a>
+      </div>
+    {% endfor %}
+  </div>
+
+  {% if filas and editable %}
+    <div class="guardar-fijo">
+      <button type="submit" class="boton">Guardar asistencia</button>
+    </div>
+  {% elif filas %}
+    <p class="subtitulo">Solo la subcomisión y el profesor de la categoría pueden modificarla.</p>
+  {% endif %}
+</form>
+
+<script>
+  document.querySelectorAll('[data-todas]').forEach(function (boton) {
+    boton.addEventListener('click', function () {
+      var valor = boton.dataset.todas;
+      document.querySelectorAll('[data-fila]').forEach(function (fila) {
+        var op = fila.querySelector('.op-' + valor);
+        if (op) op.checked = true;
+      });
+    });
+  });
+</script>
+{% endblock %}

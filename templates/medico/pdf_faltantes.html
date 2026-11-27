@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<style>
+{% include 'medico/_estilos_ficha.html' %}
+  /* Una ficha por hoja: se reparten en la mano, no se leen en pantalla. */
+  .hoja { page-break-after: always; }
+  .hoja:last-child { page-break-after: auto; }
+</style>
+</head>
+<body>
+
+{% for alumno in jugadores %}
+  <div class="hoja">
+    {% include 'medico/_cuerpo_ficha.html' %}
+  </div>
+{% endfor %}
+
+</body>
+</html>

@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+{% block titulo %}{% if movimiento %}Editar movimiento{% else %}Cargar movimiento{% endif %}{% endblock %}
+
+{% block contenido %}
+<div class="acciones">
+  <a href="{% url 'administracion:caja' %}" class="boton secundario chico">← Administración</a>
+</div>
+
+<h1>{% if movimiento %}Editar movimiento{% else %}Cargar movimiento{% endif %}</h1>
+<p class="subtitulo">
+  Acá va lo que no tiene otro lugar: los gastos, y los ingresos que no son
+  cuotas. Un cobro de cuota se registra en Cobranza, no acá.
+</p>
+
+<div class="tarjeta">
+  <form method="post">
+    {% csrf_token %}
+    <div class="fila">
+      <div class="campo">
+        <label for="tipo">Tipo</label>
+        <select name="tipo" id="tipo" required>
+          {% for valor, etiqueta in tipos %}
+            <option value="{{ valor }}" {% if movimiento.tipo == valor %}selected{% endif %}>{{ etiqueta }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="campo">
+        <label for="rubro">Rubro</label>
+        <select name="rubro" id="rubro">
+          {% for valor, etiqueta in rubros %}
+            <option value="{{ valor }}" {% if movimiento.rubro == valor %}selected{% endif %}>{{ etiqueta }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="campo">
+        <label for="monto">Monto</label>
+        <input type="number" name="monto" id="monto" step="0.01" min="0.01" required
+               value="{% if movimiento %}{{ movimiento.monto|floatformat:2 }}{% endif %}">
+      </div>
+      <div class="campo">
+        <label for="fecha">Fecha</label>
+        <input type="date" name="fecha" id="fecha" required
+               value="{% if movimiento %}{{ movimiento.fecha|date:'Y-m-d' }}{% else %}{{ hoy|date:'Y-m-d' }}{% endif %}">
+      </div>
+    </div>
+
+    <div class="campo">
+      <label for="descripcion">Descripción</label>
+      <input type="text" name="descripcion" id="descripcion" maxlength="150" required
+             value="{{ movimiento.descripcion|default:'' }}"
+             placeholder="Arbitraje fecha 3, compra de 6 pelotas, rifa del día del niño">
+    </div>
+
+    <div class="fila">
+      <div class="campo">
+        <label for="entidad">A quién / de quién</label>
+        <input type="text" name="entidad" id="entidad" maxlength="90"
+               value="{{ movimiento.entidad|default:'' }}" placeholder="Proveedor, árbitro, sponsor">
+      </div>
+      <div class="campo">
+        <label for="medio">Medio</label>
+        <select name="medio" id="medio">
+          {% for valor, etiqueta in medios %}
+            <option value="{{ valor }}" {% if movimiento.medio == valor %}selected{% endif %}>{{ etiqueta }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="campo">
+        <label for="comprobante">Comprobante</label>
+        <input type="text" name="comprobante" id="comprobante" maxlength="60"
+               value="{{ movimiento.comprobante|default:'' }}" placeholder="N° de factura o recibo">
+      </div>
+    </div>
+
+    <div class="campo">
+      <label for="evento">Evento</label>
+      <select name="evento" id="evento">
+        <option value="">Ninguno — es del club en general</option>
+        {% for e in eventos %}
+          <option value="{{ e.pk }}"
+            {% if movimiento.evento_id == e.pk or evento_elegido == e.pk|stringformat:"s" %}selected{% endif %}>
+            {{ e.fecha|date:"d/m/Y" }} · {{ e.titulo }}
+          </option>
+        {% endfor %}
+      </select>
+      <div class="ayuda">
+        Si es plata de una actividad puntual, elegí el evento del calendario y
+        se arma su cuenta corriente.
+      </div>
+    </div>
+
+    <div class="campo">
+      <label for="observaciones">Observaciones</label>
+      <input type="text" name="observaciones" id="observaciones" maxlength="200"
+             value="{{ movimiento.observaciones|default:'' }}">
+    </div>
+
+    <div class="acciones" style="margin-top:12px;">
+      <button type="submit" class="boton">Guardar</button>
+      {% if movimiento %}
+        <a href="javascript:history.back()" class="boton secundario">Cancelar</a>
+      {% endif %}
+    </div>
+  </form>
+</div>
+
+{% if movimiento %}
+<div class="tarjeta">
+  <h3>Borrar</h3>
+  <p class="subtitulo" style="margin:0 0 12px;">
+    Lo cargó {{ movimiento.cargado_por|default:"alguien que ya no está" }}
+    el {{ movimiento.cargado_en|date:"d/m/Y" }}.
+  </p>
+  <form method="post" action="{% url 'administracion:borrar' movimiento.pk %}"
+        onsubmit="return confirm('¿Borrar este movimiento de ${{ movimiento.monto|floatformat:0 }}?');">
+    {% csrf_token %}
+    <button type="submit" class="boton peligro">Borrar movimiento</button>
+  </form>
+</div>
+{% endif %}
+{% endblock %}

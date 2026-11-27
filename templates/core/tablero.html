@@ -15,8 +15,8 @@
   <div class="tarjeta">
     <h3>Empezá por acá</h3>
     <p style="font-size:14px;color:var(--texto-suave);">
-      Sin temporada no se puede inscribir a nadie: una alumna existe en el sistema
-      inscripta en una temporada y una categoría.
+      Sin temporada no se puede inscribir a nadie: un jugador existe en el sistema
+      inscripto en una temporada y una categoría.
     </p>
     <a href="{% url 'core:temporada_nueva' %}" class="boton">Crear la temporada</a>
   </div>
@@ -31,9 +31,9 @@
       </svg>
     </div>
     <div class="cuerpo">
-      <div class="numero">{{ total_alumnas }}</div>
-      <div class="etiqueta">Alumnas activas</div>
-      <div class="barra-progreso"><i style="width:{% if total_alumnas %}100{% else %}0{% endif %}%"></i></div>
+      <div class="numero">{{ total_jugadores }}</div>
+      <div class="etiqueta">Jugadores activos</div>
+      <div class="barra-progreso"><i style="width:{% if total_jugadores %}100{% else %}0{% endif %}%"></i></div>
     </div>
   </div>
 
@@ -44,9 +44,9 @@
       </svg>
     </div>
     <div class="cuerpo">
-      <div class="numero">{{ habilitadas_para_competir }}</div>
-      <div class="etiqueta">Habilitadas para competir</div>
-      <div class="barra-progreso"><i style="width:{{ pct_habilitadas }}%"></i></div>
+      <div class="numero">{{ habilitados_para_competir }}</div>
+      <div class="etiqueta">Habilitados para competir</div>
+      <div class="barra-progreso"><i style="width:{{ pct_habilitados }}%"></i></div>
     </div>
   </div>
 
@@ -71,10 +71,85 @@
       </svg>
     </div>
     <div class="cuerpo">
-      <div class="numero">{{ no_habilitadas }}</div>
+      <div class="numero">{{ no_habilitados }}</div>
       <div class="etiqueta">No pueden competir</div>
-      <div class="barra-progreso"><i style="width:{{ pct_no_habilitadas }}%"></i></div>
+      <div class="barra-progreso"><i style="width:{{ pct_no_habilitados }}%"></i></div>
     </div>
+  </div>
+</div>
+
+<div class="panel">
+  <div class="encabezado-panel">
+    <h2>
+      <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+        <path d="M6 3.5h12v17l-6-3.5-6 3.5Z"/><path d="M9 8.5h6M9 12h4"/>
+      </svg>
+      Recordatorios
+    </h2>
+    <div class="relleno"></div>
+    {% if recordatorios_pendientes > 8 %}
+      <a href="{% url 'agenda:recordatorios' %}" class="ver-todo">
+        Ver los {{ recordatorios_pendientes }}
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M4 12h15M13.5 6.5 20 12l-6.5 5.5"/>
+        </svg>
+      </a>
+    {% else %}
+      <a href="{% url 'agenda:recordatorios' %}" class="ver-todo">
+        Ver todos
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M4 12h15M13.5 6.5 20 12l-6.5 5.5"/>
+        </svg>
+      </a>
+    {% endif %}
+  </div>
+
+  {% if puede_recordar %}
+  <form method="post" action="{% url 'agenda:recordatorio_nuevo' %}" class="alta-recordatorio">
+    {% csrf_token %}
+    <input type="text" name="texto" maxlength="160" required
+           placeholder="Llamar al padre de Martina, comprar vendas...">
+    <input type="date" name="fecha" aria-label="Para cuándo (opcional)">
+    <button type="submit" class="boton">Agregar</button>
+  </form>
+  {% endif %}
+
+  <div class="lista-recordatorios">
+    {% for r in recordatorios %}
+      <div class="recordatorio{% if r.vencido %} atrasado{% elif r.es_para_hoy %} para-hoy{% endif %}">
+        {% if puede_recordar %}
+          <form method="post" action="{% url 'agenda:recordatorio_alternar' r.pk %}">
+            {% csrf_token %}
+            <button type="submit" class="tildar" aria-label="Marcar como hecho" title="Marcar como hecho"></button>
+          </form>
+        {% else %}
+          <span class="tildar" aria-hidden="true"></span>
+        {% endif %}
+
+        <div class="texto">
+          {{ r.texto }}
+          {% if r.fecha %}
+            <small>
+              {% if r.vencido %}Era para el {{ r.fecha|date:"d/m" }}
+              {% elif r.es_para_hoy %}Para hoy
+              {% else %}Para el {{ r.fecha|date:"d/m" }}{% endif %}
+            </small>
+          {% endif %}
+        </div>
+
+        {% if puede_recordar %}
+          <form method="post" action="{% url 'agenda:recordatorio_borrar' r.pk %}">
+            {% csrf_token %}
+            <button type="submit" class="borrar" aria-label="Borrar recordatorio" title="Borrar">×</button>
+          </form>
+        {% endif %}
+      </div>
+    {% empty %}
+      <p class="subtitulo" style="margin:0;">
+        {% if puede_recordar %}No hay nada anotado. Lo que se escribe acá aparece en el tablero de toda la subcomisión.
+        {% else %}No hay recordatorios anotados.{% endif %}
+      </p>
+    {% endfor %}
   </div>
 </div>
 
@@ -89,11 +164,11 @@
     </h2>
   </div>
   <p class="subtitulo" style="margin-top:-8px;">
-    Sin apto médico vigente, la alumna no entrena ni compite.
+    Sin apto médico vigente, el jugador no entrena ni compite.
   </p>
   <div class="tabla-scroll">
     <table class="tabla">
-      <thead><tr><th>Alumna</th><th class="oculto-movil">Categoría</th><th>Estado</th><th></th></tr></thead>
+      <thead><tr><th>Jugador</th><th class="oculto-movil">Categoría</th><th>Estado</th><th></th></tr></thead>
       <tbody>
       {% for a in vencidas %}
         <tr>
@@ -136,7 +211,7 @@
   </div>
   <div class="tabla-scroll">
     <table class="tabla">
-      <thead><tr><th>Alumna</th><th>Vence</th><th></th></tr></thead>
+      <thead><tr><th>Jugador</th><th>Vence</th><th></th></tr></thead>
       <tbody>
       {% for a in por_vencer %}
         <tr>
@@ -214,7 +289,7 @@
         </span>
         <b>{{ c.nombre }}</b>
       </div>
-      <div class="inscriptas">{{ c.cantidad_inscriptas }} inscripta{{ c.cantidad_inscriptas|pluralize:"s" }}</div>
+      <div class="inscriptos">{{ c.cantidad_inscriptos }} inscripto{{ c.cantidad_inscriptos|pluralize:"s" }}</div>
       <div class="horarios">
         {% for h in c.horarios.all %}{{ h }}<br>{% empty %}Sin horarios cargados{% endfor %}
       </div>

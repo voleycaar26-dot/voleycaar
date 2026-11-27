@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block titulo %}Plantel · {{ equipo.nombre }}{% endblock %}
+
+{% block contenido %}
+<div class="acciones">
+  <a href="{% url 'partidos:equipo' equipo.pk %}" class="boton secundario chico">← {{ equipo.nombre }}</a>
+</div>
+
+<h1>Plantel de {{ equipo.nombre }}</h1>
+<p class="subtitulo">
+  Poné el número de camiseta a quienes integran el equipo. Quien queda sin
+  número no forma parte. Se listan los jugadores que compiten en {{ equipo.categoria.nombre }}.
+</p>
+
+<form method="post">
+  {% csrf_token %}
+
+  <div class="lista-asistencia">
+    {% for fila in filas %}
+    <div class="fila-jugador fila-camiseta">
+      <div class="quien">
+        <span class="nombre">{{ fila.jugador.apellido }}, {{ fila.jugador.nombre }}</span>
+        {% if fila.jugador.estado_medico != "vigente" %}
+          <span class="semaforo {{ fila.jugador.estado_medico }}">
+            {% if fila.jugador.estado_medico == "sin_ficha" %}Sin ficha{% else %}Sin apto vigente{% endif %}
+          </span>
+        {% endif %}
+      </div>
+
+      <div class="camiseta-campos">
+        <input type="number" class="numero-camiseta" min="1" max="99"
+               name="numero_{{ fila.inscripcion.pk }}" value="{{ fila.numero }}"
+               placeholder="N°" aria-label="Número de camiseta de {{ fila.jugador }}"
+               {% if not editable %}disabled{% endif %}>
+        <label class="devolvio">
+          <input type="checkbox" name="devuelta_{{ fila.inscripcion.pk }}"
+                 {% if fila.devuelta %}checked{% endif %}
+                 {% if not editable %}disabled{% endif %}>
+          Devuelta
+        </label>
+      </div>
+
+      <input type="text" class="nota" name="obs_{{ fila.inscripcion.pk }}"
+             value="{{ fila.observaciones }}" placeholder="Nota (opcional)"
+             {% if not editable %}disabled{% endif %}>
+    </div>
+    {% empty %}
+      <div class="vacio">
+        <p>
+          No hay jugadores que compitan en {{ equipo.categoria.nombre }}.
+          Revisá que estén inscriptos y con "compite" tildado.
+        </p>
+        <a href="{% url 'core:categoria' equipo.categoria.pk %}" class="boton">Ver la categoría</a>
+      </div>
+    {% endfor %}
+  </div>
+
+  {% if filas and editable %}
+    <div class="guardar-fijo">
+      <button type="submit" class="boton">Guardar plantel</button>
+    </div>
+  {% elif filas %}
+    <p class="subtitulo">Solo la subcomisión y el profesor de la categoría pueden modificarlo.</p>
+  {% endif %}
+</form>
+
+<p class="subtitulo" style="margin-top:18px;">
+  Dos jugadores no pueden llevar el mismo número. El tilde de <em>Devuelta</em>
+  se usa al cierre, cuando la camiseta vuelve al club.
+</p>
+{% endblock %}

@@ -1,0 +1,154 @@
+{% extends "base.html" %}
+{% block titulo %}Sorteo del mes{% endblock %}
+
+{% block contenido %}
+<div class="acciones">
+  <a href="{% url 'cuotas:lista' %}" class="boton secundario chico">← Cobranza</a>
+  <a href="{% url 'cuotas:sorteos_anual' %}" class="boton secundario chico">Resumen anual</a>
+</div>
+
+<h1>Sorteo del mes</h1>
+<p class="subtitulo">
+  Participan los jugadores que pagaron la cuota del mes hasta el día 10 y no deben
+  ningún mes anterior. Cuanto antes pagan, más chances: el día 1 suma 10, el 2 suma 9…
+  y el 10 suma 1. Desde el 11 no entran. Las chances se convierten en números del 000
+  al 999, y la app saca los números ganadores.
+</p>
+
+{% if pendientes %}
+<form method="get" class="filtros">
+  <div class="campo">
+    <label for="periodo">Mes a sortear</label>
+    <select name="periodo" id="periodo" onchange="this.form.submit()">
+      {% for m in pendientes %}
+        {% with valor=m|date:"Y-m" %}
+          <option value="{{ valor }}" {% if periodo and periodo|date:"Y-m" == valor %}selected{% endif %}>{{ m|date:"F Y"|capfirst }}</option>
+        {% endwith %}
+      {% endfor %}
+    </select>
+  </div>
+  <noscript><button type="submit" class="boton secundario">Ver</button></noscript>
+</form>
+{% endif %}
+
+{% if periodo and participantes is not None %}
+  <div class="grilla" style="margin-bottom:20px;">
+    <div class="metrica bien">
+      <div class="cuerpo">
+        <div class="numero">{{ participantes|length }}</div>
+        <div class="etiqueta">Participan</div>
+      </div>
+    </div>
+    <div class="metrica">
+      <div class="cuerpo">
+        <div class="numero">{{ total_chances }}</div>
+        <div class="etiqueta">Chances en total</div>
+      </div>
+    </div>
+    <div class="metrica">
+      <div class="cuerpo">
+        <div class="numero">{{ excluidos|length }}</div>
+        <div class="etiqueta">No participan</div>
+      </div>
+    </div>
+  </div>
+
+  {% if not se_puede %}
+    <div class="mensaje info">
+      {% if corte %}
+        Se puede pagar para el sorteo de {{ periodo|date:"F"|lower }} hasta el {{ corte|date:"d/m" }}.
+        La lista se arma desde el día siguiente: hasta entonces no está cerrada.
+      {% else %}
+        Ese mes no tiene cuotas emitidas.
+      {% endif %}
+    </div>
+  {% elif participantes %}
+    <form method="post" action="{% url 'cuotas:armar_sorteo' %}" class="tarjeta"
+          onsubmit="return confirm('Se reparten los números entre {{ participantes|length }} participante{{ participantes|length|pluralize }} y la lista queda fija. ¿Armar?');">
+      {% csrf_token %}
+      <input type="hidden" name="periodo" value="{{ periodo|date:'Y-m' }}">
+      <h3>Armar el sorteo de {{ periodo|date:"F Y"|lower }}</h3>
+      <div class="campo">
+        <label for="premio_1">1.er premio</label>
+        <input type="text" name="premio_1" id="premio_1" maxlength="200" required
+               placeholder="Por ejemplo: la cuota del mes que viene">
+      </div>
+      <div class="fila">
+        <div class="campo">
+          <label for="premio_2">2.º premio <span class="ayuda" style="display:inline;">(opcional)</span></label>
+          <input type="text" name="premio_2" id="premio_2" maxlength="200" placeholder="Una remera del club">
+        </div>
+        <div class="campo">
+          <label for="premio_3">3.er premio <span class="ayuda" style="display:inline;">(opcional)</span></label>
+          <input type="text" name="premio_3" id="premio_3" maxlength="200" placeholder="Una pelota">
+        </div>
+      </div>
+      <button type="submit" class="boton">Armar lista y repartir números</button>
+      <p class="ayuda">
+        Primero se reparten los números y queda la lista, que podés publicar para que cada
+        familia vea los suyos. El sorteo lo hacés después, cuando quieras (por ejemplo, en vivo
+        en el entrenamiento). Ninguno de los dos pasos se puede rehacer.
+      </p>
+    </form>
+  {% else %}
+    <div class="mensaje warning">Nadie pagó al día la cuota de {{ periodo|date:"F"|lower }}: no hay a quién sortear.</div>
+  {% endif %}
+
+  <div class="fila">
+    <div class="tarjeta">
+      <h3>Participan</h3>
+      {% for p in participantes %}
+        <div class="dato" style="display:flex;gap:10px;align-items:baseline;">
+          <a href="{{ p.jugador.get_absolute_url }}" style="flex:1;">{{ p.jugador }}</a>
+          <span class="ayuda" style="margin:0;">pagó el {{ p.pago_el|date:"d/m" }}</span>
+          <strong>{{ p.chances }} chance{{ p.chances|pluralize }}</strong>
+          <span class="ayuda" style="margin:0;min-width:86px;text-align:right;">≈ {{ p.numeros }} números</span>
+        </div>
+      {% empty %}
+        <p class="ayuda">Nadie todavía.</p>
+      {% endfor %}
+    </div>
+    <div class="tarjeta">
+      <h3>No participan</h3>
+      {% for a, motivo in excluidos %}
+        <div class="dato"><a href="{{ a.get_absolute_url }}">{{ a }}</a><div class="ayuda">{{ motivo }}</div></div>
+      {% empty %}
+        <p class="ayuda">Todos los que tienen cuota ese mes participan.</p>
+      {% endfor %}
+    </div>
+  </div>
+{% elif not pendientes %}
+  <div class="mensaje info">No hay meses para sortear: todavía no hay cuotas emitidas, o ya se sortearon todos.</div>
+{% endif %}
+
+{% if hechos %}
+<div class="panel">
+  <div class="encabezado-panel">
+    <h2>Sorteos</h2>
+    <div class="relleno"></div>
+    <a href="{% url 'cuotas:sorteos_anual' %}" class="ver-todo">Resumen anual</a>
+  </div>
+  <div class="tabla-scroll">
+    <table class="tabla">
+      <thead><tr><th>Mes</th><th>Número</th><th>Ganador</th><th class="oculto-movil">1.er premio</th><th>Estado</th><th></th></tr></thead>
+      <tbody>
+        {% for s in hechos %}
+          <tr>
+            <td>{{ s.periodo|date:"F Y"|capfirst }}</td>
+            <td>{% if s.resuelto %}<strong>{{ s.numero_1|stringformat:"03d" }}</strong>{% else %}—{% endif %}</td>
+            <td>{{ s.ganador_1|default:"—" }}</td>
+            <td class="oculto-movil">{{ s.premio_1 }}</td>
+            <td>
+              {% if not s.resuelto %}<span class="semaforo por_vencer">Lista armada, falta sortear</span>
+              {% elif s.entregado_1 %}<span class="semaforo vigente">Entregado</span>
+              {% else %}<span class="semaforo sin_ficha">Falta entregar</span>{% endif %}
+            </td>
+            <td><a href="{% url 'cuotas:sorteo' s.pk %}" class="boton chico secundario">Ver</a></td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

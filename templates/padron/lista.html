@@ -2,15 +2,24 @@
 {% block titulo %}Padrón{% endblock %}
 
 {% block contenido %}
-<h1>Padrón de alumnas</h1>
-<p class="subtitulo">{{ page_obj.paginator.count|default:alumnas|length }} en el listado</p>
+<h1>Padrón de jugadores</h1>
+<p class="subtitulo">{{ page_obj.paginator.count }} en el listado</p>
 
 <div class="acciones">
   {% if user.edita_padron %}
-    <a href="{% url 'padron:nueva' %}" class="boton">Nueva alumna</a>
+    <a href="{% url 'padron:nueva' %}" class="boton">Nuevo jugador</a>
     <a href="{% url 'padron:importar' %}" class="boton secundario">Importar CSV</a>
   {% endif %}
-  <a href="{% url 'padron:exportar' %}" class="boton secundario">Exportar</a>
+  {% if user.es_subcomision %}
+    <a href="{% url 'padron:exportar' %}" class="boton secundario">Exportar</a>
+  {% endif %}
+  <a href="{% url 'medico:faltantes' %}" class="boton naranja" target="_blank" rel="noopener">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+      <path d="M7 9.5V4h10v5.5"/><rect x="4.5" y="9.5" width="15" height="7" rx="1.5"/>
+      <path d="M7 16.5V20h10v-3.5"/>
+    </svg>
+    Aptos faltantes (PDF)
+  </a>
 </div>
 
 <form method="get" class="filtros">
@@ -31,6 +40,7 @@
     <label for="medico">Apto médico</label>
     <select name="medico" id="medico">
       <option value="">Todos</option>
+      <option value="faltante" {% if filtros.medico == 'faltante' %}selected{% endif %}>Falta el apto</option>
       <option value="vigente" {% if filtros.medico == 'vigente' %}selected{% endif %}>Vigente</option>
       <option value="por_vencer" {% if filtros.medico == 'por_vencer' %}selected{% endif %}>Por vencer</option>
       <option value="vencida" {% if filtros.medico == 'vencida' %}selected{% endif %}>Vencido</option>
@@ -40,9 +50,9 @@
   <div class="campo">
     <label for="estado">Estado</label>
     <select name="estado" id="estado">
-      <option value="activo" {% if filtros.estado == 'activo' %}selected{% endif %}>Activas</option>
+      <option value="activo" {% if filtros.estado == 'activo' %}selected{% endif %}>Activos</option>
       <option value="baja" {% if filtros.estado == 'baja' %}selected{% endif %}>De baja</option>
-      <option value="todos" {% if filtros.estado == 'todos' %}selected{% endif %}>Todas</option>
+      <option value="todos" {% if filtros.estado == 'todos' %}selected{% endif %}>Todos</option>
     </select>
   </div>
   <button type="submit" class="boton">Filtrar</button>
@@ -52,7 +62,7 @@
   <table class="tabla">
     <thead>
       <tr>
-        <th>Alumna</th>
+        <th>Jugador</th>
         <th class="oculto-movil">DNI</th>
         <th class="oculto-movil">Edad</th>
         <th>Categoría</th>
@@ -60,7 +70,7 @@
       </tr>
     </thead>
     <tbody>
-      {% for a in alumnas %}
+      {% for a in jugadores %}
         <tr>
           <td>
             <a href="{{ a.get_absolute_url }}">{{ a.apellido }}, {{ a.nombre }}</a>
@@ -78,7 +88,7 @@
       {% empty %}
         <tr><td colspan="5">
           <div class="vacio">
-            <p>No hay alumnas cargadas todavía.</p>
+            <p>No hay jugadores cargados todavía.</p>
             {% if user.edita_padron %}
               <a href="{% url 'padron:importar' %}" class="boton">Importar el listado</a>
             {% endif %}

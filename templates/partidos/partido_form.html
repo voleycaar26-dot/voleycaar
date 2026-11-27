@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block titulo %}Nuevo partido{% endblock %}
+
+{% block contenido %}
+<div class="acciones">
+  <a href="{% url 'partidos:equipo' equipo.pk %}" class="boton secundario chico">← {{ equipo.nombre }}</a>
+</div>
+
+<h1>Nuevo partido</h1>
+<p class="subtitulo">{{ equipo.nombre }} · {{ equipo.categoria.nombre }}</p>
+
+<div class="tarjeta">
+  <form method="post">
+    {% csrf_token %}
+    <div class="fila">
+      <div class="campo">
+        <label for="rival">Rival</label>
+        <input type="text" name="rival" id="rival" maxlength="90" required>
+      </div>
+      <div class="campo">
+        <label for="fecha">Fecha</label>
+        <input type="date" name="fecha" id="fecha" required>
+      </div>
+      <div class="campo">
+        <label for="hora">Horario</label>
+        <input type="time" name="hora" id="hora">
+      </div>
+      <div class="campo">
+        <label for="condicion">Condición</label>
+        <select name="condicion" id="condicion">
+          {% for valor, etiqueta in condiciones %}<option value="{{ valor }}">{{ etiqueta }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="campo">
+        <label for="lugar">Locación</label>
+        <input type="text" name="lugar" id="lugar" maxlength="90" placeholder="Estadio, club rival, ciudad">
+      </div>
+    </div>
+    <div class="campo">
+      <label for="observaciones">Observaciones</label>
+      <input type="text" name="observaciones" id="observaciones" maxlength="200">
+    </div>
+    <div class="acciones" style="margin-top:12px;">
+      <button type="submit" class="boton">Cargar partido</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

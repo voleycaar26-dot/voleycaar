@@ -4,7 +4,7 @@
 {% block contenido %}
 <h1>Importar el padrón</h1>
 <p class="subtitulo">
-  Cuando llegue el listado de deportistas, subilo acá en vez de cargar una por una.
+  Cuando llegue el listado de deportistas, subilo acá en vez de cargar de a uno.
 </p>
 
 <div class="tarjeta">
@@ -43,8 +43,8 @@
   <h3>Resultado {% if resumen.simulado %}de la simulación{% endif %}</h3>
 
   <div class="grilla" style="margin-bottom:16px;">
-    <div class="metrica bien"><div class="numero">{{ resumen.creadas|length }}</div><div class="etiqueta">Nuevas</div></div>
-    <div class="metrica"><div class="numero">{{ resumen.actualizadas|length }}</div><div class="etiqueta">Actualizadas</div></div>
+    <div class="metrica bien"><div class="numero">{{ resumen.creados|length }}</div><div class="etiqueta">Nuevos</div></div>
+    <div class="metrica"><div class="numero">{{ resumen.actualizados|length }}</div><div class="etiqueta">Actualizados</div></div>
     <div class="metrica"><div class="numero">{{ resumen.inscripciones }}</div><div class="etiqueta">Inscripciones</div></div>
     <div class="metrica {% if resumen.errores %}alerta{% endif %}"><div class="numero">{{ resumen.errores|length }}</div><div class="etiqueta">Con problemas</div></div>
   </div>
@@ -56,9 +56,9 @@
     </ul>
   {% endif %}
 
-  {% if resumen.creadas %}
-    <h3>Se cargarían como nuevas</h3>
-    <p style="font-size:13px;color:#55636f;">{{ resumen.creadas|join:" · " }}</p>
+  {% if resumen.creados %}
+    <h3>Se cargarían como nuevos</h3>
+    <p style="font-size:13px;color:#55636f;">{{ resumen.creados|join:" · " }}</p>
   {% endif %}
 </div>
 {% endif %}

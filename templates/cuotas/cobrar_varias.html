@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+{% block titulo %}Cobrar varios meses · {{ jugador }}{% endblock %}
+
+{% block contenido %}
+<div class="acciones">
+  <a href="{% url 'cuotas:lista' %}" class="boton secundario chico">← Cuotas</a>
+  <a href="{{ jugador.get_absolute_url }}" class="boton secundario chico">Ficha del jugador</a>
+</div>
+
+<h1>{{ jugador }}</h1>
+<p class="subtitulo">
+  {% if impagas %}Debe $ {{ total|floatformat:0 }} en {{ impagas|length }} cuota{{ impagas|length|pluralize }}.{% else %}No debe nada.{% endif %}
+  Marcá los meses que paga hoy.
+</p>
+
+<form method="post" class="tarjeta">
+  {% csrf_token %}
+  {% if impagas %}<h3>Lo que debe</h3>{% endif %}
+  <ul class="lista-meses">
+    {% for c in impagas %}
+      <li>
+        <label>
+          <input type="checkbox" name="cuotas" value="{{ c.pk }}" data-saldo="{{ c.saldo|floatformat:0 }}" checked>
+          <span class="que">
+            <b>{{ c.periodo|date:"F Y"|capfirst }}</b>
+            <span class="ayuda" style="display:block;">
+              {{ c.inscripcion.categoria.nombre }}
+              {% if c.pagado > 0 %}· ya pagó $ {{ c.pagado|floatformat:0 }} de $ {{ c.monto|floatformat:0 }}{% endif %}
+              {% if c.estado == 'vencida' %}· venció el {{ c.vencimiento|date:"d/m" }}{% endif %}
+            </span>
+          </span>
+          <span class="cuanto">$ {{ c.saldo|floatformat:0 }}</span>
+        </label>
+      </li>
+    {% endfor %}
+  </ul>
+
+  {% if adelantables %}
+    <h3>Pagar por adelantado</h3>
+    <p class="ayuda" style="margin-top:-4px;">
+      Los meses que quedan de la temporada. Se cobran al arancel de hoy y, cuando
+      se emitan las cuotas de ese mes, estos ya figuran pagos.
+    </p>
+    <div class="acciones" style="margin:6px 0 4px;">
+      <button type="button" class="boton chico secundario" id="marcar-todos">Marcar todo el año</button>
+    </div>
+    <ul class="lista-meses" id="adelantables">
+      {% for o in adelantables %}
+        <li>
+          <label>
+            <input type="checkbox" name="adelantar" value="{{ o.clave }}" data-saldo="{{ o.monto|floatformat:0 }}">
+            <span class="que">
+              <b>{{ o.periodo|date:"F Y"|capfirst }}</b>
+              <span class="ayuda" style="display:block;">{{ o.inscripcion.categoria.nombre }} · todavía no emitida</span>
+            </span>
+            <span class="cuanto">$ {{ o.monto|floatformat:0 }}</span>
+          </label>
+        </li>
+      {% endfor %}
+    </ul>
+  {% endif %}
+
+  <div class="fila">
+    <div class="campo">
+      <label for="fecha">Fecha</label>
+      <input type="date" name="fecha" id="fecha" value="{{ hoy|date:'Y-m-d' }}">
+    </div>
+    <div class="campo">
+      <label for="medio">Medio</label>
+      <select name="medio" id="medio">
+        {% for valor, etiqueta in medios %}<option value="{{ valor }}">{{ etiqueta }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="campo">
+      <label for="comprobante">Comprobante</label>
+      <input type="text" name="comprobante" id="comprobante" maxlength="60" placeholder="N° de recibo u operación">
+    </div>
+  </div>
+  <div class="campo">
+    <label for="observaciones">Observaciones</label>
+    <input type="text" name="observaciones" id="observaciones" maxlength="200">
+  </div>
+
+  <div class="acciones" style="margin:12px 0 0;">
+    <button type="submit" class="boton">Cobrar $ <span id="total-elegido">{{ total|floatformat:0 }}</span></button>
+  </div>
+  <p class="ayuda">Cada mes se cobra completo: las cuotas no se pagan en partes.</p>
+</form>
+
+<script>
+  (function () {
+    var cajas = document.querySelectorAll('input[name="cuotas"], input[name="adelantar"]');
+    var total = document.getElementById('total-elegido');
+    function sumar() {
+      var n = 0;
+      cajas.forEach(function (c) { if (c.checked) n += parseInt(c.dataset.saldo, 10) || 0; });
+      total.textContent = n;
+    }
+    cajas.forEach(function (c) { c.addEventListener('change', sumar); });
+    var todos = document.getElementById('marcar-todos');
+    if (todos) todos.addEventListener('click', function () {
+      document.querySelectorAll('#adelantables input').forEach(function (c) { c.checked = true; });
+      sumar();
+    });
+    sumar();
+  })();
+</script>
+{% endblock %}

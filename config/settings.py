@@ -84,6 +84,13 @@ LOCAL_APPS = [
     "apps.core",
     "apps.padron",
     "apps.medico",
+    "apps.asistencia",
+    "apps.utileria",
+    "apps.partidos",
+    "apps.agenda",
+    "apps.cuotas",
+    "apps.reportes",
+    "apps.administracion",
 ]
 
 INSTALLED_APPS = DJANGO_APPS + THIRD_PARTY_APPS + LOCAL_APPS

@@ -1,0 +1,222 @@
+{% extends "base.html" %}
+{% block titulo %}Administración{% endblock %}
+
+{% block contenido %}
+<h1>Administración</h1>
+<p class="subtitulo">
+  La caja del club. {% if es_anual %}Año {{ anio }}.{% else %}{{ nombre_mes|capfirst }} de {{ anio }}.{% endif %}
+  Los cobros de cuotas entran solos desde <a href="{% url 'cuotas:lista' %}">Cobranza</a>.
+</p>
+
+<form method="get" class="filtros">
+  <div class="campo">
+    <label for="anio">Año</label>
+    <select name="anio" id="anio">
+      {% for a in anios %}<option value="{{ a }}" {% if a == anio %}selected{% endif %}>{{ a }}</option>{% endfor %}
+    </select>
+  </div>
+  <div class="campo">
+    <label for="mes">Período</label>
+    <select name="mes" id="mes">
+      <option value="">Todo el año</option>
+      {% for numero, nombre in meses_choices %}
+        <option value="{{ numero }}" {% if mes == numero %}selected{% endif %}>{{ nombre|capfirst }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="campo">
+    <label for="rubro">Rubro</label>
+    <select name="rubro" id="rubro">
+      <option value="">Todos</option>
+      {% for valor, etiqueta in rubros %}
+        <option value="{{ valor }}" {% if filtro_rubro == valor %}selected{% endif %}>{{ etiqueta }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <button type="submit" class="boton secundario">Ver</button>
+</form>
+
+<div class="acciones">
+  <a href="{% url 'administracion:nuevo' %}" class="boton">Cargar movimiento</a>
+</div>
+
+<div class="grilla" style="margin-bottom:20px;">
+  <div class="metrica bien">
+    <div class="cuerpo">
+      <div class="numero">$ {{ ingresos|floatformat:0 }}</div>
+      <div class="etiqueta">Ingresos</div>
+    </div>
+  </div>
+  <div class="metrica alerta">
+    <div class="cuerpo">
+      <div class="numero">$ {{ egresos|floatformat:0 }}</div>
+      <div class="etiqueta">Egresos</div>
+    </div>
+  </div>
+  <div class="metrica {% if saldo >= 0 %}bien{% else %}alerta{% endif %}">
+    <div class="cuerpo">
+      <div class="numero">$ {{ saldo|floatformat:0 }}</div>
+      <div class="etiqueta">Saldo del período</div>
+    </div>
+  </div>
+</div>
+
+<div class="panel">
+  <div class="encabezado-panel"><h2>De dónde vino la plata</h2></div>
+  <div class="tabla-scroll">
+    <table class="tabla">
+      <thead><tr><th>Origen</th><th>Monto</th><th></th></tr></thead>
+      <tbody>
+        <tr>
+          <td>Cuotas cobradas</td>
+          <td>$ {{ cobrado|floatformat:0 }}</td>
+          <td><a href="{% url 'cuotas:lista' %}" class="boton chico secundario">Ver en Cobranza</a></td>
+        </tr>
+        <tr>
+          <td>Ingresos de eventos (rifas, beneficios)</td>
+          <td>$ {{ ingresos_evento|floatformat:0 }}</td>
+          <td></td>
+        </tr>
+        <tr>
+          <td>Otros ingresos sueltos (sponsors, subsidios)</td>
+          <td>$ {{ ingresos_sueltos|floatformat:0 }}</td>
+          <td></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="subtitulo" style="margin:12px 0 0;">
+    Los {{ cantidad_pagos }} cobro{{ cantidad_pagos|pluralize:"s" }} de cuotas no se
+    cargan acá: ya están en Cobranza y se leen de ahí. Cargarlos otra vez daría
+    dos cifras para la misma plata.
+  </p>
+</div>
+
+{% if por_rubro %}
+<div class="panel">
+  <div class="encabezado-panel"><h2>En qué se gastó</h2></div>
+  <div class="tabla-scroll">
+    <table class="tabla">
+      <thead><tr><th>Rubro</th><th>Monto</th><th>Del total</th></tr></thead>
+      <tbody>
+      {% for r in por_rubro %}
+        <tr>
+          <td><a href="?anio={{ anio }}{% if mes %}&mes={{ mes }}{% endif %}&rubro={{ r.rubro }}">{{ r.etiqueta }}</a></td>
+          <td>$ {{ r.total|floatformat:0 }}</td>
+          <td>
+            <div class="barra-progreso" style="max-width:180px;"><i style="width:{{ r.porcentaje }}%"></i></div>
+            <div class="ayuda">{{ r.porcentaje }}%</div>
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+
+<div class="panel">
+  <div class="encabezado-panel"><h2>Cuentas por evento</h2></div>
+  {% if eventos %}
+  <div class="mensaje info">
+    Lo de los eventos <strong>ya está sumado</strong> en los totales de arriba:
+    aportaron $ {{ ingresos_evento|floatformat:0 }} de ingreso y
+    $ {{ egresos_evento|floatformat:0 }} de gasto, con un saldo de
+    $ {{ saldo_eventos|floatformat:0 }}. No es plata aparte.
+  </div>
+  <div class="tabla-scroll">
+    <table class="tabla">
+      <thead><tr><th>Evento</th><th>Fecha</th><th class="oculto-movil">Movimientos</th>
+      <th>Entró</th><th>Salió</th><th>Saldo</th></tr></thead>
+      <tbody>
+      {% for e in eventos %}
+        <tr>
+          <td><a href="{% url 'administracion:evento' e.evento.pk %}">{{ e.evento.titulo }}</a></td>
+          <td>{{ e.evento.fecha|date:"d/m/Y" }}</td>
+          <td class="oculto-movil">{{ e.cuenta.cantidad }}</td>
+          <td>$ {{ e.cuenta.ingresos|floatformat:0 }}</td>
+          <td>$ {{ e.cuenta.egresos|floatformat:0 }}</td>
+          <td>
+            {% if e.cuenta.saldo >= 0 %}<span class="semaforo vigente">$ {{ e.cuenta.saldo|floatformat:0 }}</span>
+            {% else %}<span class="semaforo vencida">$ {{ e.cuenta.saldo|floatformat:0 }}</span>{% endif %}
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+    <p class="subtitulo" style="margin:0;">
+      Ningún movimiento del período está atado a un evento. Al cargar un gasto o
+      un ingreso podés elegir el evento del calendario al que pertenece —la rifa,
+      el viaje al regional— y se arma su cuenta corriente sola.
+    </p>
+  {% endif %}
+</div>
+
+<div class="panel">
+  <div class="encabezado-panel"><h2>Movimientos cargados</h2></div>
+  <div class="tabla-scroll">
+    <table class="tabla">
+      <thead>
+        <tr><th>Fecha</th><th>Descripción</th><th class="oculto-movil">Rubro</th>
+        <th class="oculto-movil">A quién / de quién</th><th>Monto</th><th></th></tr>
+      </thead>
+      <tbody>
+      {% for m in movimientos %}
+        <tr>
+          <td>{{ m.fecha|date:"d/m/Y" }}</td>
+          <td>
+            {{ m.descripcion }}
+            {% if m.comprobante %}<div class="ayuda">Comprobante {{ m.comprobante }}</div>{% endif %}
+          </td>
+          <td class="oculto-movil">{{ m.get_rubro_display }}</td>
+          <td class="oculto-movil">{{ m.entidad|default:"—" }}</td>
+          <td>
+            {% if m.es_ingreso %}
+              <span class="semaforo vigente">+ $ {{ m.monto|floatformat:0 }}</span>
+            {% else %}
+              <span class="semaforo vencida">− $ {{ m.monto|floatformat:0 }}</span>
+            {% endif %}
+          </td>
+          <td><a href="{% url 'administracion:editar' m.pk %}" class="boton chico secundario">Editar</a></td>
+        </tr>
+      {% empty %}
+        <tr>
+          <td colspan="6">
+            <div class="vacio">
+              <p>No hay movimientos cargados en este período.</p>
+              <a href="{% url 'administracion:nuevo' %}" class="boton">Cargar el primero</a>
+            </div>
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{% if es_anual and meses %}
+<div class="panel">
+  <div class="encabezado-panel"><h2>Mes a mes</h2></div>
+  <div class="tabla-scroll">
+    <table class="tabla">
+      <thead><tr><th>Mes</th><th>Ingresos</th><th>Egresos</th><th>Saldo</th></tr></thead>
+      <tbody>
+      {% for m in meses %}
+        <tr>
+          <td><a href="?anio={{ anio }}&mes={{ m.numero }}">{{ m.nombre|capfirst }}</a></td>
+          <td>$ {{ m.ingresos|floatformat:0 }}</td>
+          <td>$ {{ m.egresos|floatformat:0 }}</td>
+          <td>
+            {% if m.saldo >= 0 %}<span class="semaforo vigente">$ {{ m.saldo|floatformat:0 }}</span>
+            {% else %}<span class="semaforo vencida">$ {{ m.saldo|floatformat:0 }}</span>{% endif %}
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

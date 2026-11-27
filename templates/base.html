@@ -35,13 +35,6 @@
         </svg>
         Padrón
       </a>
-      <a href="{% url 'medico:control' %}" {% if seccion == 'medico' %}class="activo"{% endif %}>
-        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
-          <rect x="4" y="3.5" width="16" height="17" rx="2.5"/>
-          <path d="M12 8.5v6M9 11.5h6"/>
-        </svg>
-        Aptos médicos
-      </a>
       <a href="{% url 'core:categorias' %}" {% if seccion == 'categorias' %}class="activo"{% endif %}>
         <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
           <circle cx="8.5" cy="8" r="3"/><circle cx="16.5" cy="9.5" r="2.4"/>
@@ -49,27 +42,100 @@
         </svg>
         Categorías
       </a>
-      {% if user.es_subcomision %}
-      <a href="{% url 'core:vencimientos' %}" {% if seccion == 'institucional' %}class="activo"{% endif %}>
+      <a href="{% url 'partidos:liga' %}" {% if seccion == 'liga' %}class="activo"{% endif %}>
         <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
-          <path d="M3.5 9.5 12 4l8.5 5.5"/><path d="M5.5 10v8M18.5 10v8M9.5 10v8M14.5 10v8"/>
-          <path d="M3.5 20.5h17"/>
+          <circle cx="12" cy="12" r="8.5"/><path d="M12 3.5c3 2.8 4.3 5.5 4.3 8.5s-1.3 5.7-4.3 8.5"/>
+          <path d="M4 9.5c3.6.4 7 2.2 9.7 5.3"/><path d="M20 9.5c-3.6.4-7 2.2-9.7 5.3"/>
         </svg>
-        Institucional
+        Liga
       </a>
-      <a href="{% url 'core:temporadas' %}" {% if seccion == 'temporadas' %}class="activo"{% endif %}>
+      <a href="{% url 'utileria:lista' %}" {% if seccion == 'utileria' %}class="activo"{% endif %}>
         <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
-          <rect x="3.5" y="4.5" width="17" height="16" rx="2.2"/>
-          <path d="M3.5 9.5h17M8 3v3M16 3v3"/>
+          <path d="M3.5 8.5 12 4.5l8.5 4v7L12 19.5l-8.5-4Z"/>
+          <path d="M3.5 8.5 12 12.5l8.5-4M12 12.5v7"/>
         </svg>
-        Temporadas
+        Utilería
       </a>
-      <a href="{% url 'usuarios:lista' %}" {% if seccion == 'equipo' %}class="activo"{% endif %}>
-        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
-          <path d="M8.5 3.5 4 5.5v4h3v11h10v-11h3v-4l-4.5-2a3.5 3.5 0 0 1-7 0Z"/>
-        </svg>
-        Equipo
-      </a>
+      {% if user.es_subcomision or user.es_tesoreria %}
+      <div class="grupo-nav{% if seccion in secciones_comision %} abierto{% endif %}" id="grupo-comision">
+        <button type="button" class="titulo-grupo"
+                aria-expanded="{% if seccion in secciones_comision %}true{% else %}false{% endif %}"
+                aria-controls="items-comision">
+          Comisión
+          <span class="raya" aria-hidden="true"></span>
+          <span class="flecha" aria-hidden="true">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+              <path d="M7 10l5 5 5-5"/>
+            </svg>
+          </span>
+        </button>
+
+        <div class="items-grupo" id="items-comision">
+          {% if user.ve_datos_economicos %}
+          <a href="{% url 'cuotas:lista' %}" {% if seccion == 'cuotas' %}class="activo"{% endif %}>
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+              <rect x="2.5" y="6" width="19" height="12.5" rx="2"/>
+              <circle cx="12" cy="12.2" r="2.6"/><path d="M6 9.5v5.5M18 9.5v5.5"/>
+            </svg>
+            Cobranza
+          </a>
+          <a href="{% url 'administracion:caja' %}" {% if seccion == 'administracion' %}class="activo"{% endif %}>
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+              <path d="M3.5 8.5h17v11a1.5 1.5 0 0 1-1.5 1.5H5a1.5 1.5 0 0 1-1.5-1.5Z"/>
+              <path d="M3.5 8.5 6 3.5h12l2.5 5"/><path d="M9.5 12.5h5"/>
+            </svg>
+            Administración
+          </a>
+          {% endif %}
+          {% if user.es_subcomision %}
+          <a href="{% url 'core:vencimientos' %}" {% if seccion == 'institucional' %}class="activo"{% endif %}>
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+              <rect x="5" y="3.5" width="14" height="17" rx="2"/><path d="M9 8.5h6M9 12h6M9 15.5h3"/>
+            </svg>
+            Institucional
+          </a>
+          <a href="{% url 'core:seguros' %}" {% if seccion == 'seguros' %}class="activo"{% endif %}>
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+              <path d="M12 3.5 19.5 6v6c0 4.2-3 7-7.5 8.5C7.5 19 4.5 16.2 4.5 12V6Z"/>
+              <path d="M9 12.2l2.2 2.2 4-4.2"/>
+            </svg>
+            Seguros
+          </a>
+          {% endif %}
+          <a href="{% url 'reportes:reportes' %}" {% if seccion == 'reportes' %}class="activo"{% endif %}>
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+              <path d="M3.5 20.5h17"/><rect x="5" y="12" width="3.4" height="6.5" rx="1"/>
+              <rect x="10.3" y="7.5" width="3.4" height="11" rx="1"/><rect x="15.6" y="4" width="3.4" height="14.5" rx="1"/>
+            </svg>
+            Reportes
+          </a>
+
+          <div class="separador-grupo"></div>
+
+          <a href="{% url 'agenda:calendario' %}" {% if seccion == 'calendario' %}class="activo"{% endif %}>
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+              <rect x="3.5" y="4.5" width="17" height="16" rx="2.2"/>
+              <path d="M3.5 9.5h17M8 3v3M16 3v3"/><path d="M7.5 13h2M11 13h2M14.5 13h2"/>
+            </svg>
+            Calendario
+          </a>
+          {% if user.es_subcomision %}
+          <a href="{% url 'core:temporadas' %}" {% if seccion == 'temporadas' %}class="activo"{% endif %}>
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+              <rect x="3.5" y="4.5" width="17" height="16" rx="2.2"/>
+              <path d="M3.5 9.5h17M8 3v3M16 3v3"/>
+            </svg>
+            Temporadas
+          </a>
+          <a href="{% url 'usuarios:lista' %}" {% if seccion == 'staff' %}class="activo"{% endif %}>
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+              <path d="M8.5 3.5 4 5.5v4h3v11h10v-11h3v-4l-4.5-2a3.5 3.5 0 0 1-7 0Z"/>
+            </svg>
+            Staff
+          </a>
+          {% endif %}
+        </div>
+      </div>
       {% endif %}
     </nav>
 
@@ -177,9 +243,29 @@
       alternar(!lateral.classList.contains('abierta'));
     });
     velo.addEventListener('click', function () { alternar(false); });
-    document.addEventListener('keydown', function (e) {
-      if (e.key === 'Escape') alternar(false);
-    });
+
+    // El grupo "Comisión" recuerda si quedó abierto. Antes se cerraba en cada
+    // página y había que volver a desplegarlo para llegar a Reportes.
+    var grupo = document.getElementById('grupo-comision');
+    if (grupo) {
+      var titulo = grupo.querySelector('.titulo-grupo');
+      var GUARDADO = 'caar:comision-abierta';
+      var recordado = null;
+      try { recordado = localStorage.getItem(GUARDADO); } catch (e) {}
+
+      // Estar parado adentro manda: la sección que se está mirando no se esconde.
+      if (recordado === '1' && !grupo.classList.contains('abierto')) {
+        grupo.classList.add('abierto');
+        titulo.setAttribute('aria-expanded', 'true');
+      }
+
+      titulo.addEventListener('click', function () {
+        var abierto = grupo.classList.toggle('abierto');
+        titulo.setAttribute('aria-expanded', abierto);
+        try { localStorage.setItem(GUARDADO, abierto ? '1' : '0'); } catch (e) {}
+      });
+    }
+
   })();
 </script>
 

@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block titulo %}Armar un equipo{% endblock %}
+
+{% block contenido %}
+<div class="acciones"><a href="{% url 'partidos:liga' %}" class="boton secundario chico">← Liga</a></div>
+
+<h1>Armar un equipo</h1>
+<p class="subtitulo">
+  Elegí la categoría de la que sale. Después vas a elegir quiénes lo integran y
+  darle a cada una su número.
+</p>
+
+<div class="tarjeta">
+  <form method="post">
+    {% csrf_token %}
+    <div class="fila">
+      <div class="campo">
+        <label for="categoria">Categoría</label>
+        <select name="categoria" id="categoria" required>
+          <option value="">Elegí una</option>
+          {% for c in categorias %}<option value="{{ c.pk }}">{{ c.nombre }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="campo">
+        <label for="nombre">Nombre del equipo</label>
+        <input type="text" name="nombre" id="nombre" maxlength="80" required
+               placeholder="Sub-15 · Regional APV">
+        <div class="ayuda">Si la categoría tiene un solo equipo, alcanza con su nombre.</div>
+      </div>
+      <div class="campo">
+        <label for="torneo">Torneo</label>
+        <input type="text" name="torneo" id="torneo" maxlength="90" placeholder="Opcional">
+      </div>
+    </div>
+    <div class="acciones" style="margin-top:12px;">
+      <button type="submit" class="boton">Crear equipo</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

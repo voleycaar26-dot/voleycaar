@@ -10,4 +10,8 @@ Pillow==10.4.0
 cloudinary==1.41.0
 django-cloudinary-storage==0.3.0
 weasyprint==62.3
+# pydyf va fijado a propósito: la 0.11 cambió la API y rompe WeasyPrint 62.3
+# con "'super' object has no attribute 'transform'". Sin el pin, pip instala la
+# última y los PDF dejan de salir.
+pydyf==0.10.0
 PyJWT[crypto]==2.9.0

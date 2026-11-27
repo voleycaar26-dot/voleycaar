@@ -8,6 +8,13 @@ urlpatterns = [
     path("", include("apps.core.urls")),
     path("padron/", include("apps.padron.urls")),
     path("medico/", include("apps.medico.urls")),
+    path("asistencia/", include("apps.asistencia.urls")),
+    path("utileria/", include("apps.utileria.urls")),
+    path("liga/", include("apps.partidos.urls")),
+    path("calendario/", include("apps.agenda.urls")),
+    path("cuotas/", include("apps.cuotas.urls")),
+    path("reportes/", include("apps.reportes.urls")),
+    path("administracion/", include("apps.administracion.urls")),
     path("", include("apps.usuarios.urls")),
     path("accounts/", include("allauth.urls")),
 ]

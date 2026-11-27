@@ -1,5 +1,5 @@
 """
-Módulo 2 · Padrón de alumnas
+Módulo 2 · Padrón de jugadores
 
 El padrón es el eje del sistema, pero no todo cuelga del alumno de la misma
 manera. Hay dos grupos:
@@ -10,7 +10,7 @@ manera. Hay dos grupos:
 
   Cuelgan de Inscripcion  cuotas, asistencia y convocatorias.
 
-El motivo es concreto. Una chica puede jugar en Sub-17 y sumar en Mayores:
+El motivo es concreto. Un jugador puede jugar en Sub-17 y sumar en Mayores:
 
   · Cuota → el arancel depende de la categoría. Si en marzo estaba en
     Sub-15 y en julio pasó a Sub-17, el monto cambió. Colgada de Alumno a
@@ -19,7 +19,7 @@ El motivo es concreto. Una chica puede jugar en Sub-17 y sumar en Mayores:
     pregunta no tiene respuesta.
   · Convocatoria → es al plantel de una categoría, no a la persona.
 
-En la pantalla nada de esto se nota: se entra a la ficha de la alumna y se ve
+En la pantalla nada de esto se nota: se entra a la ficha del jugador y se ve
 todo junto. La complejidad queda abajo, que es donde tiene que estar.
 """
 
@@ -48,7 +48,7 @@ class Alumno(models.Model):
     dni = models.CharField("DNI", max_length=15, unique=True)
     fecha_nacimiento = models.DateField("fecha de nacimiento")
     sexo = models.CharField("sexo", max_length=1, choices=Sexo.choices, default=Sexo.FEMENINO)
-    foto = models.ImageField("foto", upload_to="alumnas/", blank=True, null=True)
+    foto = models.ImageField("foto", upload_to="jugadores/", blank=True, null=True)
 
     # -- Contacto -----------------------------------------------------------
     telefono = models.CharField("teléfono", max_length=30, blank=True)
@@ -81,8 +81,8 @@ class Alumno(models.Model):
     modificado = models.DateTimeField(auto_now=True)
 
     class Meta:
-        verbose_name = "alumna"
-        verbose_name_plural = "alumnas"
+        verbose_name = "jugador"
+        verbose_name_plural = "jugadores"
         ordering = ["apellido", "nombre"]
         indexes = [
             models.Index(fields=["apellido", "nombre"]),
@@ -119,6 +119,68 @@ class Alumno(models.Model):
     def tutor_principal(self):
         return self.tutores.filter(es_contacto_principal=True).first() or self.tutores.first()
 
+    # -- Checklist de la ficha ---------------------------------------------
+
+    @property
+    def adulto_responsable(self):
+        """A quién llamar. Es el tutor marcado como principal."""
+        return self.tutor_principal
+
+    @property
+    def checklist(self):
+        """
+        Verificación de la ficha, **calculada**. Nunca tildada a mano.
+
+        La edad sale de la fecha de nacimiento y el responsable de los tutores
+        cargados. Un tilde que alguien pueda marcar sin que el dato esté es
+        justo lo que falla cuando hay que llamar a una madre desde el borde de
+        la cancha a las nueve de la noche.
+
+        Con una menor, que falte el adulto responsable es una falta grave; con
+        una mayor de edad es deseable pero no obligatorio, y por eso se
+        distingue "falta" de "pendiente".
+        """
+        responsable = self.adulto_responsable
+        nombre = ""
+        telefono = ""
+        if responsable:
+            nombre = f"{responsable.nombre} {responsable.apellido}".strip()
+            telefono = (responsable.telefono or "").strip()
+
+        def estado(hay):
+            if hay:
+                return "ok"
+            return "falta" if self.es_menor else "pendiente"
+
+        return [
+            {
+                "etiqueta": "Menor de 18 años",
+                "estado": "menor" if self.es_menor else "mayor",
+                "valor": f"{'Sí' if self.es_menor else 'No'} · {self.edad} años",
+                "wa": "",
+            },
+            {
+                "etiqueta": "Nombre del adulto responsable",
+                "estado": estado(nombre),
+                "valor": (
+                    f"{nombre} · {responsable.get_vinculo_display()}"
+                    if nombre
+                    else "Sin cargar"
+                ),
+                "wa": "",
+            },
+            {
+                "etiqueta": "Teléfono del adulto responsable",
+                "estado": estado(telefono),
+                "valor": telefono or "Sin cargar",
+                "wa": responsable.telefono_wa if telefono else "",
+            },
+        ]
+
+    @property
+    def checklist_completo(self):
+        return not any(i["estado"] == "falta" for i in self.checklist)
+
     # -- Ficha médica: solo el semáforo -------------------------------------
     # El profesor ve esto y nada más. Los datos clínicos quedan restringidos.
 
@@ -152,19 +214,25 @@ class Alumno(models.Model):
         nombres = [i.categoria.nombre for i in self.inscripciones_vigentes(temporada)]
         return " · ".join(nombres) or "Sin categoría"
 
-    # -- Placeholder económico ---------------------------------------------
-    # Se completa cuando entre el módulo 5 (cuotas y pagos). Queda declarado
-    # para que las plantillas ya lo usen y no haya que tocarlas después.
+    def categorias_en_que_compite(self, temporada=None):
+        """En qué categorías está anotada para competir esta temporada."""
+        return [i.categoria for i in self.inscripciones_vigentes(temporada) if i.compite]
+
+    @property
+    def compite_esta_temporada(self):
+        return bool(self.categorias_en_que_compite())
+
+    # -- Económico (módulo 5) ----------------------------------------------
 
     @property
     def al_dia(self):
-        cuotas = getattr(self, "cuotas", None)
-        if cuotas is None:
-            return True
-        return not cuotas.filter(
-            estado__in=["pendiente", "vencida"],
-            vencimiento__lt=timezone.localdate(),
-        ).exists()
+        """
+        Sin cuotas vencidas impagas. La import va acá adentro a propósito:
+        cuotas conoce a padrón, no al revés.
+        """
+        from apps.cuotas.models import Cuota
+
+        return not Cuota.objects.filter(inscripcion__alumno=self).vencidas().exists()
 
 
 class Tutor(models.Model):
@@ -175,7 +243,7 @@ class Tutor(models.Model):
         OTRO = "otro", "Otro"
 
     alumno = models.ForeignKey(
-        Alumno, on_delete=models.CASCADE, related_name="tutores", verbose_name="alumna"
+        Alumno, on_delete=models.CASCADE, related_name="tutores", verbose_name="jugador"
     )
     apellido = models.CharField("apellido", max_length=80)
     nombre = models.CharField("nombre", max_length=80)
@@ -195,21 +263,18 @@ class Tutor(models.Model):
 
     @property
     def telefono_wa(self):
-        """Número normalizado para armar el link de WhatsApp."""
-        limpio = "".join(c for c in self.telefono if c.isdigit())
-        if limpio.startswith("54"):
-            return limpio
-        if limpio.startswith("0"):
-            limpio = limpio[1:]
-        return f"549{limpio}"
+        """Número normalizado para armar el link de WhatsApp (sin 0 ni 15)."""
+        from apps.cuotas.whatsapp import numero_wa
+
+        return numero_wa(self.telefono)
 
 
 class Inscripcion(models.Model):
     """
-    Alumna + temporada + categoría.
+    Jugador + temporada + categoría.
 
     Es la pieza que hace que el año que viene se pueda crear la Temporada
-    2027, reinscribir a las chicas, y que todo 2026 quede intacto y
+    2027, reinscribir a los jugadores, y que todo 2026 quede intacto y
     consultable. Sin esto, en enero hay que elegir entre borrar el año
     anterior o llenar el sistema de parches.
     """
@@ -218,7 +283,7 @@ class Inscripcion(models.Model):
         Alumno,
         on_delete=models.CASCADE,
         related_name="inscripciones",
-        verbose_name="alumna",
+        verbose_name="jugador",
     )
     categoria = models.ForeignKey(
         Categoria,
@@ -228,6 +293,15 @@ class Inscripcion(models.Model):
     )
     fecha_inscripcion = models.DateField("fecha de inscripción", default=timezone.localdate)
     activa = models.BooleanField("activa", default=True)
+    compite = models.BooleanField(
+        "compite en esta temporada",
+        default=True,
+        help_text=(
+            "Si se desmarca, el jugador entrena pero no va a los partidos. "
+            "Es una decisión del club; que además tenga el apto médico al día "
+            "es un requisito aparte."
+        ),
+    )
     fecha_baja = models.DateField("baja de la categoría", null=True, blank=True)
     observaciones = models.CharField("observaciones", max_length=200, blank=True)
 
@@ -243,3 +317,12 @@ class Inscripcion(models.Model):
     @property
     def temporada(self):
         return self.categoria.temporada
+
+    @property
+    def habilitado_para_competir(self):
+        """
+        Las dos condiciones juntas, que son distintas y se confunden seguido:
+        el club la anotó para competir, y además tiene el apto médico vigente.
+        Falta cualquiera de las dos y el sábado no juega.
+        """
+        return self.activa and self.compite and self.alumno.puede_competir

@@ -1,0 +1,275 @@
+{% extends "base.html" %}
+{% block titulo %}Reportes{% endblock %}
+
+{% block contenido %}
+<h1>Reportes</h1>
+<p class="subtitulo">
+  {% if es_anual %}Temporada {{ anio }} completa.
+  {% else %}{{ nombre_mes|capfirst }} de {{ anio }}.{% endif %}
+  {% if not temporada %}<strong>No hay una temporada cargada para {{ anio }}.</strong>{% endif %}
+</p>
+
+<form method="get" class="filtros">
+  <div class="campo">
+    <label for="anio">Temporada</label>
+    <select name="anio" id="anio">
+      {% for t in temporadas %}
+        <option value="{{ t.anio }}" {% if t.anio == anio %}selected{% endif %}>{{ t.nombre }}</option>
+      {% empty %}
+        <option value="{{ anio }}">{{ anio }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="campo">
+    <label for="mes">Período</label>
+    <select name="mes" id="mes">
+      <option value="">Todo el año</option>
+      {% for numero, nombre in meses_choices %}
+        <option value="{{ numero }}" {% if mes == numero %}selected{% endif %}>{{ nombre|capfirst }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <button type="submit" class="boton secundario">Ver</button>
+</form>
+
+<div class="acciones">
+  <a href="{% url 'reportes:pdf' %}?anio={{ anio }}{% if mes %}&mes={{ mes }}{% endif %}"
+     class="boton" target="_blank" rel="noopener">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+      <path d="M12 3.5v11M8 11l4 3.5 4-3.5"/><path d="M4.5 17.5v2a1 1 0 0 0 1 1h13a1 1 0 0 0 1-1v-2"/>
+    </svg>
+    Descargar PDF
+  </a>
+</div>
+
+<!-- ── Participantes ────────────────────────────────────────────────── -->
+<div class="encabezado-panel">
+  <h2>
+    <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+      <circle cx="9" cy="8" r="3.2"/><path d="M2.5 20c0-3.3 2.9-5.3 6.5-5.3s6.5 2 6.5 5.3"/>
+      <path d="M16.4 5.5a3.2 3.2 0 0 1 0 6M18 15c2.1.6 3.5 2.3 3.5 5"/>
+    </svg>
+    Participantes de la temporada
+  </h2>
+</div>
+<div class="grilla" style="margin-bottom:18px;">
+  <div class="metrica">
+    <div class="cuerpo">
+      <div class="numero">{{ jugadores_distintos }}</div>
+      <div class="etiqueta">Deportistas distintos</div>
+    </div>
+  </div>
+  <div class="metrica">
+    <div class="cuerpo">
+      <div class="numero">{{ inscripciones_activas }}</div>
+      <div class="etiqueta">Inscripciones activas</div>
+    </div>
+  </div>
+  <div class="metrica bien">
+    <div class="cuerpo">
+      <div class="numero">{{ compiten }}</div>
+      <div class="etiqueta">Anotados para competir</div>
+    </div>
+  </div>
+  <div class="metrica aviso">
+    <div class="cuerpo">
+      <div class="numero">{{ bajas }}</div>
+      <div class="etiqueta">Inscripciones dadas de baja</div>
+    </div>
+  </div>
+</div>
+<div class="tabla-scroll" style="margin-bottom:26px;">
+  <table class="tabla">
+    <thead><tr><th>Categoría</th><th>Inscriptos</th><th>Compiten</th></tr></thead>
+    <tbody>
+    {% for f in por_categoria %}
+      <tr><td>{{ f.categoria.nombre }}</td><td>{{ f.inscriptos }}</td><td>{{ f.compiten }}</td></tr>
+    {% empty %}
+      <tr><td colspan="3" style="color:var(--texto-suave);">Sin categorías en esta temporada.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<!-- ── Aptos médicos ────────────────────────────────────────────────── -->
+<div class="encabezado-panel">
+  <h2>
+    <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+      <rect x="4" y="3.5" width="16" height="17" rx="2.5"/><path d="M12 8.5v6M9 11.5h6"/>
+    </svg>
+    Aptos médicos
+  </h2>
+</div>
+<div class="mensaje info" style="margin-bottom:14px;">
+  Este bloque es <strong>a hoy ({{ hoy|date:"d/m/Y" }})</strong>, no al cierre del
+  período elegido. El sistema guarda la ficha vigente de cada jugador, no una foto
+  de cómo estaba el padrón cada fin de mes.
+</div>
+<div class="grilla" style="margin-bottom:26px;">
+  <div class="metrica bien">
+    <div class="cuerpo">
+      <div class="numero">{{ medico.vigente }}</div>
+      <div class="etiqueta">Con apto vigente{% if pct_habilitados is not None %} · {{ pct_habilitados }}%{% endif %}</div>
+      <div class="barra-progreso"><i style="width:{{ pct_habilitados|default:0 }}%"></i></div>
+    </div>
+  </div>
+  <div class="metrica aviso">
+    <div class="cuerpo">
+      <div class="numero">{{ medico.por_vencer }}</div>
+      <div class="etiqueta">Por vencer</div>
+    </div>
+  </div>
+  <div class="metrica alerta">
+    <div class="cuerpo">
+      <div class="numero">{{ medico.vencida }}</div>
+      <div class="etiqueta">Vencidos</div>
+    </div>
+  </div>
+  <div class="metrica alerta">
+    <div class="cuerpo">
+      <div class="numero">{{ medico.sin_ficha }}</div>
+      <div class="etiqueta">Sin ficha cargada</div>
+    </div>
+  </div>
+</div>
+
+<!-- ── Asistencia ───────────────────────────────────────────────────── -->
+<div class="encabezado-panel">
+  <h2>
+    <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+      <rect x="4" y="4" width="16" height="16" rx="2.5"/><path d="M8.5 12.3l2.4 2.4 4.6-5"/>
+    </svg>
+    Concurrencia a los entrenamientos
+  </h2>
+</div>
+<div class="grilla" style="margin-bottom:18px;">
+  <div class="metrica">
+    <div class="cuerpo">
+      <div class="numero">{{ entrenamientos }}</div>
+      <div class="etiqueta">Entrenamientos con asistencia tomada</div>
+    </div>
+  </div>
+  <div class="metrica bien">
+    <div class="cuerpo">
+      <div class="numero">{% if concurrencia is not None %}{{ concurrencia }}%{% else %}—{% endif %}</div>
+      <div class="etiqueta">Concurrencia</div>
+      <div class="barra-progreso"><i style="width:{{ concurrencia|default:0 }}%"></i></div>
+    </div>
+  </div>
+  <div class="metrica">
+    <div class="cuerpo">
+      <div class="numero">{% if promedio_por_entrenamiento %}{{ promedio_por_entrenamiento }}{% else %}—{% endif %}</div>
+      <div class="etiqueta">Promedio de jugadores por entrenamiento</div>
+    </div>
+  </div>
+  <div class="metrica alerta">
+    <div class="cuerpo">
+      <div class="numero">{{ ausentes }}</div>
+      <div class="etiqueta">Ausencias registradas</div>
+    </div>
+  </div>
+</div>
+{% if asistencia_por_categoria %}
+<div class="tabla-scroll" style="margin-bottom:26px;">
+  <table class="tabla">
+    <thead><tr><th>Categoría</th><th>Entrenamientos</th><th>Presentes</th><th>Concurrencia</th></tr></thead>
+    <tbody>
+    {% for f in asistencia_por_categoria %}
+      <tr>
+        <td>{{ f.categoria.nombre }}</td>
+        <td>{{ f.entrenamientos }}</td>
+        <td>{{ f.presentes }} de {{ f.registros }}</td>
+        <td>
+          {% if f.porcentaje >= 75 %}<span class="semaforo vigente">{{ f.porcentaje }}%</span>
+          {% elif f.porcentaje >= 50 %}<span class="semaforo por_vencer">{{ f.porcentaje }}%</span>
+          {% else %}<span class="semaforo vencida">{{ f.porcentaje }}%</span>{% endif %}
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+  <p class="subtitulo">No se tomó asistencia en el período elegido.</p>
+{% endif %}
+
+<!-- ── Cuotas ───────────────────────────────────────────────────────── -->
+{% if ve_plata %}
+<div class="encabezado-panel">
+  <h2>
+    <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+      <rect x="2.5" y="6" width="19" height="12.5" rx="2"/><circle cx="12" cy="12.2" r="2.6"/>
+      <path d="M6 9.5v5.5M18 9.5v5.5"/>
+    </svg>
+    Cuotas
+  </h2>
+</div>
+<div class="grilla" style="margin-bottom:18px;">
+  <div class="metrica">
+    <div class="cuerpo">
+      <div class="numero">$ {{ emitido|floatformat:0 }}</div>
+      <div class="etiqueta">Emitido</div>
+    </div>
+  </div>
+  <div class="metrica bien">
+    <div class="cuerpo">
+      <div class="numero">$ {{ cobrado|floatformat:0 }}</div>
+      <div class="etiqueta">Cobrado{% if cobranza is not None %} · {{ cobranza }}%{% endif %}</div>
+      <div class="barra-progreso"><i style="width:{{ cobranza|default:0 }}%"></i></div>
+    </div>
+  </div>
+  <div class="metrica alerta">
+    <div class="cuerpo">
+      <div class="numero">$ {{ adeudado|floatformat:0 }}</div>
+      <div class="etiqueta">Por cobrar</div>
+    </div>
+  </div>
+  <div class="metrica {% if pct_al_dia >= 80 %}bien{% else %}aviso{% endif %}">
+    <div class="cuerpo">
+      <div class="numero">{{ al_dia }}</div>
+      <div class="etiqueta">
+        Al día{% if pct_al_dia is not None %} · {{ pct_al_dia }}%{% endif %} —
+        {{ con_deuda }} con deuda vencida
+      </div>
+      <div class="barra-progreso"><i style="width:{{ pct_al_dia|default:0 }}%"></i></div>
+    </div>
+  </div>
+</div>
+{% if exento %}
+  <p class="subtitulo">Además hay $ {{ exento|floatformat:0 }} en cuotas exentas (becas), que no se cuentan como deuda.</p>
+{% endif %}
+{% endif %}
+
+<!-- ── Mes a mes ────────────────────────────────────────────────────── -->
+{% if es_anual and meses %}
+<div class="encabezado-panel"><h2>Mes a mes</h2></div>
+<div class="tabla-scroll">
+  <table class="tabla">
+    <thead>
+      <tr>
+        <th>Mes</th><th>Presentes</th><th>Concurrencia</th>
+        {% if ve_plata %}<th>Emitido</th><th>Cobrado</th>{% endif %}
+      </tr>
+    </thead>
+    <tbody>
+    {% for m in meses %}
+      <tr>
+        <td><a href="?anio={{ anio }}&mes={{ m.numero }}">{{ m.nombre|capfirst }}</a></td>
+        <td>{{ m.presentes }} de {{ m.registros }}</td>
+        <td>
+          {% if m.concurrencia is None %}—
+          {% elif m.concurrencia >= 75 %}<span class="semaforo vigente">{{ m.concurrencia }}%</span>
+          {% elif m.concurrencia >= 50 %}<span class="semaforo por_vencer">{{ m.concurrencia }}%</span>
+          {% else %}<span class="semaforo vencida">{{ m.concurrencia }}%</span>{% endif %}
+        </td>
+        {% if ve_plata %}
+          <td>$ {{ m.emitido|floatformat:0 }}</td>
+          <td>$ {{ m.cobrado|floatformat:0 }}</td>
+        {% endif %}
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+{% endblock %}

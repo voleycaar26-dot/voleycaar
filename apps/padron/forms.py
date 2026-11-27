@@ -43,7 +43,7 @@ TutorFormSet = inlineformset_factory(
 class InscripcionForm(forms.ModelForm):
     class Meta:
         model = Inscripcion
-        fields = ["categoria", "fecha_inscripcion", "observaciones"]
+        fields = ["categoria", "fecha_inscripcion", "compite", "observaciones"]
         widgets = {"fecha_inscripcion": forms.DateInput(attrs={"type": "date"})}
 
     def __init__(self, *args, **kwargs):
@@ -66,7 +66,7 @@ class BajaAlumnoForm(forms.ModelForm):
 class ImportarCSVForm(forms.Form):
     """
     El listado de deportistas va a llegar en Excel o en papel. Cargar ochenta
-    chicas a mano es lo que hace que un sistema muera antes de arrancar, así
+    jugadores a mano es lo que hace que un sistema muera antes de arrancar, así
     que el importador va antes que el ABM prolijo.
     """
 

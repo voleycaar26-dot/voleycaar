@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<style>
+  @page { size: A4; margin: 18mm 16mm; }
+  body { font-family: "Helvetica", Arial, sans-serif; font-size: 10pt; color: #1a2733; }
+  .encabezado { display: flex; align-items: center; border-bottom: 3px solid #5BB8E8; padding-bottom: 10px; margin-bottom: 18px; }
+  .encabezado img { width: 50px; height: 50px; margin-right: 14px; }
+  .encabezado .actividad { font-size: 8pt; color: #F07E26; font-weight: bold; text-transform: uppercase; letter-spacing: 1px; margin: 0; }
+  .encabezado h1 { color: #0E2A4E; font-size: 16pt; margin: 0; }
+  .encabezado .club { font-size: 9pt; color: #55636f; margin: 0; }
+  .resumen { font-size: 9.5pt; color: #55636f; margin: 0 0 14px; }
+  table { width: 100%; border-collapse: collapse; }
+  th { font-size: 7.5pt; text-transform: uppercase; letter-spacing: .5px; color: #6b7885; text-align: left;
+       border-bottom: 1.5px solid #0E2A4E; padding: 6px 5px; }
+  td { padding: 7px 5px; border-bottom: 1px solid #e6ebf1; vertical-align: top; }
+  tr.mes td { border-top: 1.5px solid #c9d2dc; }
+  .numero { font-weight: bold; font-size: 12pt; color: #0E2A4E; letter-spacing: 1px; }
+  .chico { font-size: 8pt; color: #6b7885; }
+  .ok { color: #1c7a42; font-weight: bold; }
+  h2 { font-size: 10pt; color: #0E2A4E; text-transform: uppercase; letter-spacing: .8px; margin: 22px 0 8px; }
+  .pie { margin-top: 26px; font-size: 7.5pt; color: #8b98a4; text-align: center; border-top: 1px solid #dfe5ec; padding-top: 8px; }
+</style>
+</head>
+<body>
+
+<div class="encabezado">
+  <img src="static/img/escudo.png" alt="">
+  <div>
+    <p class="actividad">{{ CLUB.actividad }}</p>
+    <h1>Sorteos {{ anio }} · Resumen anual</h1>
+    <p class="club">{{ CLUB.nombre }} · {{ CLUB.localidad }}</p>
+  </div>
+</div>
+
+<p class="resumen">
+  Sorteos mensuales entre los jugadores que pagaron la cuota al día. Cuanto antes pagaron, más
+  números del 000 al 999 tuvieron. {{ filas|length }} sorteo{{ filas|length|pluralize }},
+  {{ premios_totales }} premio{{ premios_totales|pluralize }}, {{ premios_entregados }} entregado{{ premios_entregados|pluralize }}.
+</p>
+
+<table>
+  <thead><tr><th>Mes</th><th>Premio</th><th>Número</th><th>Ganador</th><th>Entregado</th></tr></thead>
+  <tbody>
+    {% for f in filas %}
+      {% for p in f.premios %}
+        <tr{% if forloop.first %} class="mes"{% endif %}>
+          <td>{% if forloop.first %}<strong>{{ f.sorteo.periodo|date:"F"|capfirst }}</strong><br><span class="chico">{{ f.participantes }} participantes</span>{% endif %}</td>
+          <td>{{ p.puesto }}.º · {{ p.premio }}</td>
+          <td class="numero">{% if p.numero is not None %}{{ p.numero|stringformat:"03d" }}{% else %}—{% endif %}</td>
+          <td>{% if p.ganador %}{{ p.ganador.apellido }}, {{ p.ganador.nombre }}{% if p.chances %}<br><span class="chico">{{ p.chances }} chance{{ p.chances|pluralize }}</span>{% endif %}{% else %}<span class="chico">Sin sortear</span>{% endif %}</td>
+          <td>{% if p.entregado %}<span class="ok">{{ p.entregado|date:"d/m/Y" }}</span>{% else %}—{% endif %}</td>
+        </tr>
+      {% endfor %}
+    {% empty %}
+      <tr><td colspan="5">No hubo sorteos en {{ anio }}.</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+
+{% if mas_de_una %}
+  <h2>Ganaron más de una vez</h2>
+  {% for jugador, meses in mas_de_una %}
+    <p style="margin:3px 0;">{{ jugador.apellido }}, {{ jugador.nombre }} · {% for m in meses %}{{ m|date:"F"|lower }}{% if not forloop.last %}, {% endif %}{% endfor %}</p>
+  {% endfor %}
+{% endif %}
+
+<div class="pie">Generado el {{ hoy|date:"d/m/Y" }} · {{ CLUB.instagram }}</div>
+</body>
+</html>

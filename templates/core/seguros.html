@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block titulo %}Seguros{% endblock %}
+{% block contenido %}
+<h1>Seguros</h1>
+<p class="subtitulo">
+  La cobertura de la actividad. Un apto médico vencido es un problema; la
+  actividad con menores y el seguro caído es otra escala de problema.
+</p>
+
+<div class="acciones">
+  <a href="{% url 'core:vencimiento_nuevo' %}" class="boton">Cargar un seguro</a>
+  <a href="{% url 'core:vencimientos' %}" class="boton secundario">Ver todo lo institucional</a>
+</div>
+
+<div class="tabla-scroll">
+<table class="tabla">
+  <thead>
+    <tr><th>Póliza / cobertura</th><th class="oculto-movil">Entidad</th><th>Vence</th>
+    <th class="oculto-movil">Responsable</th><th>Estado</th><th></th></tr>
+  </thead>
+  <tbody>
+  {% for v in vencimientos %}
+    <tr>
+      <td><a href="{% url 'core:vencimiento_editar' v.pk %}">{{ v.descripcion }}</a></td>
+      <td class="oculto-movil">{{ v.entidad|default:"—" }}</td>
+      <td>{{ v.fecha_vencimiento|date:"d/m/Y" }}</td>
+      <td class="oculto-movil">{{ v.responsable|default:"—" }}</td>
+      <td>
+        {% if v.resuelto %}<span class="semaforo vigente">Resuelto</span>
+        {% elif v.estado == 'vencido' %}<span class="semaforo vencida">Vencido hace {{ v.dias_restantes|cut:"-" }} días</span>
+        {% elif v.estado == 'por_vencer' %}<span class="semaforo por_vencer">Vence en {{ v.dias_restantes }} días</span>
+        {% else %}<span class="semaforo vigente">Vigente</span>{% endif %}
+      </td>
+      <td>
+        {% if v.archivo %}<a href="{{ v.archivo.url }}" target="_blank" rel="noopener" class="boton chico secundario">Ver póliza</a>{% endif %}
+      </td>
+    </tr>
+  {% empty %}
+    <tr>
+      <td colspan="6">
+        <div class="vacio">
+          <p>No hay ningún seguro cargado. Es lo primero que va a preguntar la federación.</p>
+          <a href="{% url 'core:vencimiento_nuevo' %}" class="boton">Cargar el seguro de la actividad</a>
+        </div>
+      </td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endblock %}

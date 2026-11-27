@@ -1,0 +1,135 @@
+{% extends "base.html" %}
+{% block titulo %}Utilería{% endblock %}
+
+{% block contenido %}
+<h1>Utilería</h1>
+<p class="subtitulo">
+  Qué tiene el club y en qué estado. {{ total_unidades }} unidad{{ total_unidades|pluralize:"es" }} en uso.
+</p>
+
+{% if user.es_subcomision %}
+<div class="acciones">
+  <a href="{% url 'utileria:nuevo' %}" class="boton">Agregar artículo</a>
+</div>
+{% endif %}
+
+{% if resumen %}
+<div class="grilla" style="margin-bottom:20px;">
+  {% for r in resumen %}
+    <a href="?tipo={{ r.tipo }}" class="metrica" style="text-decoration:none;">
+      <div class="cuerpo">
+        <div class="numero">{{ r.total }}</div>
+        <div class="etiqueta">{{ r.etiqueta }}</div>
+      </div>
+    </a>
+  {% endfor %}
+</div>
+{% endif %}
+
+{% if a_revisar %}
+<div class="panel" style="border-left:3px solid var(--naranja);">
+  <div class="encabezado-panel">
+    <h2>
+      <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" style="color:var(--naranja)">
+        <path d="M12 3.5 21 19.5H3Z"/><path d="M12 9.5v4.5M12 16.8v.2"/>
+      </svg>
+      Hay que revisar o reponer
+    </h2>
+  </div>
+  <div class="tabla-scroll">
+    <table class="tabla">
+      <thead><tr><th>Artículo</th><th>Cantidad</th><th>Estado</th><th class="oculto-movil">Dónde está</th></tr></thead>
+      <tbody>
+      {% for a in a_revisar %}
+        <tr>
+          <td>{% if user.es_subcomision %}<a href="{% url 'utileria:editar' a.pk %}">{{ a.nombre }}</a>{% else %}{{ a.nombre }}{% endif %}</td>
+          <td>{{ a.cantidad }}</td>
+          <td><span class="semaforo {% if a.estado == 'reparar' %}vencida{% else %}por_vencer{% endif %}">{{ a.get_estado_display }}</span></td>
+          <td class="oculto-movil">{{ a.ubicacion|default:"—" }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+
+<form method="get" class="filtros">
+  <div class="campo">
+    <label for="q">Buscar</label>
+    <input type="text" name="q" id="q" value="{{ buscado }}" placeholder="Nombre, lugar, nota">
+  </div>
+  <div class="campo">
+    <label for="tipo">Tipo</label>
+    <select name="tipo" id="tipo">
+      <option value="">Todos</option>
+      {% for valor, etiqueta in tipos %}
+        <option value="{{ valor }}" {% if filtro_tipo == valor %}selected{% endif %}>{{ etiqueta }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="campo-check" style="margin-bottom:14px;">
+    <input type="checkbox" name="bajas" value="1" id="bajas" {% if ver_bajas %}checked{% endif %}>
+    <label for="bajas">Ver las de baja{% if cantidad_bajas %} ({{ cantidad_bajas }}){% endif %}</label>
+  </div>
+  <button type="submit" class="boton secundario">Filtrar</button>
+</form>
+
+<div class="tabla-scroll">
+  <table class="tabla">
+    <thead>
+      <tr>
+        <th>Artículo</th>
+        <th class="oculto-movil">Tipo</th>
+        <th>Cantidad</th>
+        <th>Estado</th>
+        <th class="oculto-movil">Dónde está</th>
+        <th class="oculto-movil">Categoría</th>
+        {% if user.es_subcomision %}<th></th>{% endif %}
+      </tr>
+    </thead>
+    <tbody>
+    {% for a in articulos %}
+      <tr>
+        <td>
+          {{ a.nombre }}
+          {% if a.observaciones %}<div class="ayuda">{{ a.observaciones }}</div>{% endif %}
+        </td>
+        <td class="oculto-movil">{{ a.get_tipo_display }}</td>
+        <td>{{ a.cantidad }}</td>
+        <td>
+          {% if a.estado == 'nuevo' or a.estado == 'bueno' %}
+            <span class="semaforo vigente">{{ a.get_estado_display }}</span>
+          {% elif a.estado == 'regular' %}
+            <span class="semaforo por_vencer">{{ a.get_estado_display }}</span>
+          {% elif a.estado == 'reparar' %}
+            <span class="semaforo vencida">{{ a.get_estado_display }}</span>
+          {% else %}
+            <span class="semaforo sin_ficha">{{ a.get_estado_display }}</span>
+          {% endif %}
+        </td>
+        <td class="oculto-movil">{{ a.ubicacion|default:"—" }}</td>
+        <td class="oculto-movil">{{ a.categoria.nombre|default:"Del club" }}</td>
+        {% if user.es_subcomision %}
+          <td><a href="{% url 'utileria:editar' a.pk %}" class="boton chico secundario">Editar</a></td>
+        {% endif %}
+      </tr>
+    {% empty %}
+      <tr>
+        <td colspan="7">
+          <div class="vacio">
+            <p>
+              {% if buscado or filtro_tipo %}No hay artículos que coincidan con el filtro.
+              {% else %}Todavía no hay nada cargado en la utilería.{% endif %}
+            </p>
+            {% if user.es_subcomision and not buscado and not filtro_tipo %}
+              <a href="{% url 'utileria:nuevo' %}" class="boton">Cargar el primero</a>
+            {% endif %}
+          </div>
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

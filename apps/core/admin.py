@@ -23,7 +23,7 @@ class TemporadaAdmin(admin.ModelAdmin):
 
 @admin.register(Categoria)
 class CategoriaAdmin(admin.ModelAdmin):
-    list_display = ("nombre", "temporada", "profesor", "cantidad_inscriptas", "arancel_mensual", "activa")
+    list_display = ("nombre", "temporada", "profesor", "cantidad_inscriptos", "arancel_mensual", "activa")
     list_filter = ("temporada", "activa")
     search_fields = ("nombre",)
     inlines = [HorarioInline]

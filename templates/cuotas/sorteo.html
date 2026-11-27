@@ -1,0 +1,122 @@
+{% extends "base.html" %}
+{% block titulo %}Sorteo {{ sorteo.periodo|date:"F Y" }}{% endblock %}
+
+{% block contenido %}
+<div class="acciones">
+  <a href="{% url 'cuotas:sorteos' %}" class="boton secundario chico">← Sorteos</a>
+  <a href="{% url 'cuotas:sorteos_anual' %}?anio={{ sorteo.periodo|date:'Y' }}" class="boton secundario chico">Resumen anual</a>
+</div>
+
+<h1>Sorteo de {{ sorteo.periodo|date:"F Y"|lower }}</h1>
+<p class="subtitulo">
+  {{ participaciones|length }} participante{{ participaciones|length|pluralize }} · {{ total_chances }} chances ·
+  1000 números · lista armada el {{ sorteo.armado_en|date:"d/m/Y H:i" }}{% if sorteo.armado_por %} por {{ sorteo.armado_por }}{% endif %}
+</p>
+
+{% if not sorteo.resuelto %}
+  <div class="tarjeta">
+    <h3>Falta sortear</h3>
+    <ul class="lista-meses">
+      {% for p in premios %}
+        <li><label style="cursor:default;"><span class="que"><b>{{ p.puesto }}.º premio</b></span><span>{{ p.premio }}</span></label></li>
+      {% endfor %}
+    </ul>
+    <form method="post" action="{% url 'cuotas:sortear' sorteo.pk %}"
+          onsubmit="return confirm('El sorteo se hace una sola vez y no se puede repetir. ¿Sortear ahora?');">
+      {% csrf_token %}
+      <button type="submit" class="boton">Sortear ahora</button>
+    </form>
+    <p class="ayuda">
+      Antes de sortear, publicá la lista (abajo) para que cada familia vea sus números.
+      La app saca números del 000 al 999 al azar; si sale el de alguien que ya ganó,
+      el premio pasa al siguiente número.
+    </p>
+  </div>
+{% else %}
+  <div class="tarjeta">
+    <h3>Ganadores</h3>
+    {% for p in premios %}
+      <div class="dato" style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+        <span class="numero-sorteo{% if p.puesto == 1 %} grande{% endif %}">{{ p.numero|stringformat:"03d" }}</span>
+        <div style="flex:1;min-width:180px;">
+          <a href="{{ p.ganador.get_absolute_url }}" style="{% if p.puesto == 1 %}font-size:20px;{% endif %}font-weight:700;">{{ p.ganador }}</a>
+          <div class="ayuda">{{ p.puesto }}.º premio · {{ p.premio }}</div>
+        </div>
+        {% if p.entregado %}
+          <span class="semaforo vigente">Entregado el {{ p.entregado|date:"d/m" }}</span>
+        {% else %}
+          {% if p.whatsapp %}
+            <a href="{{ p.whatsapp }}" target="_blank" rel="noopener" class="boton chico secundario">Avisar por WhatsApp</a>
+          {% else %}
+            <a href="{% url 'padron:editar' p.ganador.pk %}" class="boton chico secundario">Cargar teléfono</a>
+          {% endif %}
+          <form method="post" style="display:flex;gap:6px;align-items:center;">
+            {% csrf_token %}
+            <input type="hidden" name="puesto" value="{{ p.puesto }}">
+            <input type="date" name="fecha" value="{{ hoy|date:'Y-m-d' }}" style="width:auto;padding:7px 9px;font-size:14px;">
+            <button type="submit" class="boton chico">Entregado</button>
+          </form>
+        {% endif %}
+      </div>
+    {% endfor %}
+    <p class="ayuda" style="margin-top:10px;">
+      Sorteado el {{ sorteo.resuelto_en|date:"d/m/Y H:i" }}{% if sorteo.resuelto_por %} por {{ sorteo.resuelto_por }}{% endif %}.
+      Salieron, en orden:
+      {% for s in salieron %}<strong{% if not s.gano %} style="opacity:.55;text-decoration:line-through;" title="{{ s.jugador }} ya había ganado"{% endif %}>{{ s.numero|stringformat:"03d" }}</strong>{% if not forloop.last %} · {% endif %}{% endfor %}
+      {% if salieron|length > premios|length %}(los tachados eran de alguien que ya había ganado, y el premio pasó al siguiente){% endif %}
+    </p>
+  </div>
+{% endif %}
+
+<div class="tarjeta">
+  <div class="encabezado-panel" style="margin-bottom:6px;">
+    <h3 style="margin:0;">Lista de números</h3>
+    <div class="relleno"></div>
+    <button type="button" class="boton chico" id="copiar-lista">Copiar para WhatsApp</button>
+  </div>
+  <p class="ayuda" style="margin-top:0;">
+    Los mil números, repartidos según las chances y mezclados. Es la lista para publicar.
+  </p>
+  <textarea id="texto-lista" readonly style="position:absolute;left:-9999px;">{{ texto_lista }}</textarea>
+
+  <h3 style="margin-top:14px;">Por participante</h3>
+  {% for p in participaciones %}
+    <details class="dato">
+      <summary style="display:flex;gap:10px;align-items:baseline;cursor:pointer;">
+        <span style="flex:1;">{{ p.alumno }}</span>
+        <span class="ayuda" style="margin:0;">pagó el {{ p.pago_el|date:"d/m" }} · {{ p.chances }} chance{{ p.chances|pluralize }}</span>
+        <strong>{{ p.numeros|length }} números</strong>
+      </summary>
+      <p class="numeros-sorteo">{% for n in p.numeros %}{{ n|stringformat:"03d" }}{% if not forloop.last %} {% endif %}{% endfor %}</p>
+    </details>
+  {% endfor %}
+
+  <details style="margin-top:12px;">
+    <summary class="boton chico secundario" style="list-style:none;display:inline-flex;">Ver los 1000 números</summary>
+    <div class="tabla-scroll" style="max-height:420px;overflow:auto;margin-top:10px;">
+      <table class="tabla">
+        <tbody>
+          {% for n in numeros %}
+            <tr><td style="width:70px;"><strong>{{ n.numero|stringformat:"03d" }}</strong></td><td>{{ n.alumno.apellido|upper }}</td><td>{{ n.alumno.nombre|upper }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </details>
+</div>
+
+<script>
+  (function () {
+    var boton = document.getElementById('copiar-lista');
+    var texto = document.getElementById('texto-lista');
+    boton.addEventListener('click', function () {
+      var listo = function () { boton.textContent = '¡Copiada!'; setTimeout(function () { boton.textContent = 'Copiar para WhatsApp'; }, 2000); };
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(texto.value).then(listo);
+      } else {
+        texto.select(); document.execCommand('copy'); listo();
+      }
+    });
+  })();
+</script>
+{% endblock %}

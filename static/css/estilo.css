@@ -383,7 +383,7 @@ h2 { font-size: 19px; margin: 28px 0 14px; color: #fff; font-weight: 700; }
 .campo input[type=number], .campo input[type=time], .campo input[type=password],
 .campo input[type=file], .campo select, .campo textarea,
 input[type=text], input[type=email], input[type=date], input[type=number],
-input[type=password], select, textarea {
+input[type=password], select, textarea, input[type=month] {
   width: 100%;
   padding: 11px 13px;
   border: 1px solid var(--borde-fuerte);
@@ -393,6 +393,17 @@ input[type=password], select, textarea {
   background: rgba(255, 255, 255, .04);
   color: var(--texto);
 }
+/* Safari dibuja el select con su propio degradé gris; se lo saca y se pone
+   una flecha propia para que se vea igual que el resto de los campos. */
+select {
+  -webkit-appearance: none;
+  appearance: none;
+  padding-right: 38px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%239fb3cc' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 14px center;
+}
+select[multiple] { background-image: none; padding-right: 13px; }
 select option { background: var(--panel); color: var(--texto); }
 input::placeholder, textarea::placeholder { color: #6f8199; }
 .campo input:focus, .campo select:focus, .campo textarea:focus,
@@ -416,8 +427,8 @@ input:focus, select:focus, textarea:focus {
 .mensaje.danger,
 .mensaje.error   { background: rgba(224, 82, 82, .14);   border-color: rgba(224, 82, 82, .40);  color: #ffaeae; }
 
-/* --- Ficha de alumna ---------------------------------------------------- */
-.cabecera-alumna { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
+/* --- Ficha de jugador ---------------------------------------------------- */
+.cabecera-jugador { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
 .avatar {
   width: 64px; height: 64px; border-radius: 50%;
   background: var(--celeste); color: #06121f;
@@ -543,7 +554,7 @@ input:focus, select:focus, textarea:focus {
   justify-content: center;
 }
 .cat .titulo b { font-size: 16px; font-weight: 600; color: #fff; }
-.cat .inscriptas { font-size: 14px; margin-bottom: 9px; color: var(--texto); }
+.cat .inscriptos { font-size: 14px; margin-bottom: 9px; color: var(--texto); }
 .cat .horarios { font-size: 13.5px; color: var(--texto-suave); line-height: 1.6; margin-bottom: 11px; }
 .cat .profe {
   display: inline-block;
@@ -616,3 +627,532 @@ input:focus, select:focus, textarea:focus {
 @media (prefers-reduced-motion: reduce) {
   * { animation: none !important; transition: none !important; }
 }
+
+/* ===========================================================================
+   ASISTENCIA
+   Se toma desde el celular, parado al borde de la cancha: los tres botones
+   tienen que ser tocables sin apuntar, y la fila entera entrar sin scroll
+   horizontal.
+   =========================================================================== */
+.barra-fecha {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+.barra-fecha input[type=date] { max-width: 190px; }
+.barra-fecha .paso {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  flex: none;
+  border: 1px solid var(--borde-fuerte);
+  border-radius: 10px;
+  color: var(--texto);
+  text-decoration: none;
+  font-size: 22px;
+  line-height: 1;
+}
+.barra-fecha .paso:hover { border-color: var(--celeste); color: var(--celeste); }
+
+.acciones-masivas { display: flex; gap: 9px; flex-wrap: wrap; margin-bottom: 14px; }
+
+.lista-asistencia { display: flex; flex-direction: column; gap: 10px; margin-bottom: 20px; }
+
+.fila-jugador {
+  background: var(--panel);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio);
+  padding: 14px;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 12px;
+  align-items: center;
+}
+.fila-jugador .quien { min-width: 0; }
+.fila-jugador .nombre {
+  display: block;
+  font-weight: 600;
+  font-size: 15.5px;
+  color: #fff;
+  margin-bottom: 4px;
+}
+.fila-jugador .nota {
+  grid-column: 1 / -1;
+  font-size: 14px;
+  padding: 9px 12px;
+}
+
+/* Los tres estados, como un control segmentado. El radio va oculto pero
+   sigue siendo el que manda: así el teclado y el lector de pantalla
+   funcionan sin JavaScript. */
+.tres-estados { display: flex; flex: none; }
+.tres-estados .op {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+}
+.tres-estados label {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 54px;
+  min-height: 46px;
+  padding: 0 12px;
+  border: 1px solid var(--borde-fuerte);
+  border-left-width: 0;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--texto-suave);
+  background: rgba(255, 255, 255, .03);
+  user-select: none;
+}
+.tres-estados label:first-of-type { border-left-width: 1px; border-radius: 10px 0 0 10px; }
+.tres-estados label:last-of-type { border-radius: 0 10px 10px 0; }
+.tres-estados .op:focus-visible + label { outline: 2px solid var(--celeste); outline-offset: -2px; }
+
+.tres-estados .op-presente:checked + label {
+  background: var(--verde); border-color: var(--verde); color: #fff;
+}
+.tres-estados .op-ausente:checked + label {
+  background: var(--rojo); border-color: var(--rojo); color: #fff;
+}
+.tres-estados .op:disabled + label { cursor: default; opacity: .75; }
+
+.tres-estados .corta { display: none; }
+
+/* Barra de guardado siempre a la vista: la lista es larga y el profe no
+   tiene que bajar hasta el final para confirmar. */
+.guardar-fijo {
+  position: sticky;
+  bottom: 0;
+  padding: 14px 0;
+  background: linear-gradient(180deg, transparent, var(--fondo) 40%);
+}
+.guardar-fijo .boton { width: 100%; justify-content: center; font-size: 16px; min-height: 50px; }
+
+@media (max-width: 560px) {
+  .fila-jugador { padding: 12px; gap: 10px; }
+  .tres-estados label { min-width: 46px; padding: 0 8px; }
+  .tres-estados .larga { display: none; }
+  .tres-estados .corta { display: inline; font-size: 16px; }
+}
+
+/* La nota casi nunca se usa y duplica el alto de cada tarjeta: con veinte
+   jugadores eso es el doble de scroll. Aparece sola al marcar la falta —que es
+   cuando puede importar el motivo— o si la fila ya tenía una escrita. */
+.fila-jugador .nota { display: none; }
+.fila-jugador.con-nota .nota,
+.fila-jugador:has(.op-ausente:checked) .nota { display: block; }
+
+/* Sin :has() (navegadores viejos) se muestran siempre: mejor de más que
+   perder el acceso al campo. */
+@supports not selector(:has(*)) {
+  .fila-jugador .nota { display: block; }
+}
+
+/* --- Entrega de camisetas ------------------------------------------------
+   Reusa la fila de asistencia; cambia lo del medio: número y devolución. */
+.fila-camiseta .nota { display: block; }
+.camiseta-campos { display: flex; align-items: center; gap: 12px; flex: none; }
+.numero-camiseta {
+  width: 78px;
+  text-align: center;
+  font-size: 19px;
+  font-weight: 700;
+  padding: 10px 6px;
+}
+.devolvio {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13.5px;
+  color: var(--texto-suave);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.devolvio input { width: 20px; height: 20px; accent-color: var(--verde); cursor: pointer; }
+
+@media (max-width: 560px) {
+  .camiseta-campos { gap: 9px; }
+  .numero-camiseta { width: 64px; font-size: 17px; }
+  .devolvio { font-size: 12.5px; }
+}
+
+/* ===========================================================================
+   CALENDARIO
+   La grilla del mes es para escritorio. En el celular se esconde y queda la
+   agenda en vertical: 31 casillas en una pantalla de teléfono no se leen.
+   =========================================================================== */
+.barra-mes {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+}
+.barra-mes .relleno { flex: 1; }
+.barra-mes .paso {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  flex: none;
+  border: 1px solid var(--borde-fuerte);
+  border-radius: 10px;
+  color: var(--texto);
+  text-decoration: none;
+  font-size: 21px;
+  line-height: 1;
+}
+.barra-mes .paso:hover { border-color: var(--celeste); color: var(--celeste); }
+.barra-mes .nombre-mes {
+  font-size: 20px;
+  font-weight: 700;
+  color: #fff;
+  text-transform: capitalize;
+  min-width: 168px;
+  text-align: center;
+}
+
+.calendario {
+  border: 1px solid var(--borde);
+  border-radius: var(--radio);
+  overflow: hidden;
+  margin-bottom: 26px;
+}
+.encabezado-dias, .semana { display: grid; grid-template-columns: repeat(7, 1fr); }
+.encabezado-dias div {
+  padding: 10px 8px;
+  background: var(--panel-alto);
+  color: var(--texto-suave);
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: .9px;
+  text-transform: uppercase;
+  text-align: center;
+  border-bottom: 1px solid var(--borde);
+}
+.dia {
+  min-height: 104px;
+  padding: 7px;
+  /* Sin esto, una píldora larga estira la celda y se derrama sobre la columna
+     de al lado: las celdas de una grilla arrancan con min-width auto. */
+  min-width: 0;
+  overflow: hidden;
+  background: var(--panel);
+  border-right: 1px solid var(--borde);
+  border-bottom: 1px solid var(--borde);
+}
+.semana:last-child .dia { border-bottom: none; }
+.dia:last-child { border-right: none; }
+.dia.fuera { background: rgba(255, 255, 255, .015); }
+.dia.fuera .numero-dia { color: #48607d; }
+.dia.hoy { background: rgba(91, 184, 232, .10); }
+.dia.hoy .numero-dia {
+  background: var(--celeste);
+  color: #06121f;
+  border-radius: 50%;
+  width: 24px;
+  height: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.numero-dia { font-size: 13px; font-weight: 700; color: var(--texto-suave); margin-bottom: 5px; }
+
+.cosa {
+  display: block;
+  font-size: 11.5px;
+  line-height: 1.3;
+  padding: 4px 6px;
+  border-radius: 6px;
+  margin-bottom: 3px;
+  text-decoration: none;
+  color: #fff;
+  border-left: 3px solid;
+  background: rgba(255, 255, 255, .06);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cosa:hover { background: rgba(255, 255, 255, .13); }
+.cosa b { font-weight: 700; }
+
+/* Un color por tipo, usado tanto en la grilla como en la agenda. */
+.cosa.partido,       .marca.partido       { border-color: var(--celeste);  background-color: rgba(91, 184, 232, .16); }
+.cosa.reunion,       .marca.reunion       { border-color: #a78bfa;         background-color: rgba(167, 139, 250, .16); }
+.cosa.torneo,        .marca.torneo        { border-color: var(--verde);    background-color: rgba(46, 158, 91, .16); }
+.cosa.viaje,         .marca.viaje         { border-color: #f0c020;         background-color: rgba(240, 192, 32, .16); }
+.cosa.entrenamiento, .marca.entrenamiento { border-color: #5ec8c8;         background-color: rgba(94, 200, 200, .16); }
+.cosa.institucional, .marca.institucional { border-color: #b0bfd0;         background-color: rgba(176, 191, 208, .16); }
+.cosa.otro,          .marca.otro          { border-color: #8b98a4;         background-color: rgba(139, 152, 164, .16); }
+.cosa.vencimiento,   .marca.vencimiento   { border-color: var(--naranja);  background-color: rgba(240, 126, 38, .18); }
+
+.agenda-mes { display: flex; flex-direction: column; gap: 8px; margin-bottom: 20px; }
+.renglon-agenda {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  background: var(--panel);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio);
+  padding: 12px 14px;
+  text-decoration: none;
+  color: var(--texto);
+}
+.renglon-agenda:hover { border-color: var(--celeste); }
+.renglon-agenda .cuando { flex: none; width: 74px; line-height: 1.25; }
+.renglon-agenda .cuando b { display: block; font-size: 15px; color: #fff; }
+.renglon-agenda .cuando small { color: var(--texto-suave); font-size: 11.5px; text-transform: capitalize; }
+.renglon-agenda .que { min-width: 0; }
+.renglon-agenda .que b { display: block; font-size: 14.5px; color: #fff; font-weight: 600; }
+.renglon-agenda .que small { color: var(--texto-suave); font-size: 12.5px; }
+
+.marca {
+  flex: none;
+  width: 4px;
+  align-self: stretch;
+  border-radius: 3px;
+  border-left: 4px solid;
+}
+i.marca { display: inline-block; width: 12px; height: 12px; border-radius: 3px; border-left-width: 3px; }
+
+.referencias {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+  font-size: 12.5px;
+  color: var(--texto-suave);
+}
+.referencias span { display: inline-flex; align-items: center; gap: 6px; }
+
+@media (max-width: 820px) {
+  .calendario { display: none; }
+  .barra-mes .nombre-mes { min-width: 0; flex: 1; text-align: left; font-size: 18px; }
+}
+
+/* ===========================================================================
+   RECORDATORIOS
+   La lista de "no me olvido de esto" del tablero. Se carga en el mismo lugar
+   donde se lee: un recordatorio que exige navegar a otra pantalla para
+   anotarse no se anota nunca.
+   =========================================================================== */
+.alta-recordatorio {
+  display: flex;
+  gap: 9px;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+}
+.alta-recordatorio input[type=text] { flex: 1 1 260px; }
+.alta-recordatorio input[type=date] { flex: 0 0 168px; }
+
+.lista-recordatorios { display: flex; flex-direction: column; gap: 8px; }
+
+.recordatorio {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 13px;
+  border: 1px solid var(--borde);
+  border-left: 3px solid var(--celeste);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, .03);
+}
+.recordatorio.para-hoy { border-left-color: var(--naranja); }
+.recordatorio.atrasado { border-left-color: var(--rojo); background: rgba(224, 82, 82, .07); }
+
+.recordatorio form { margin: 0; display: flex; }
+.recordatorio .texto { flex: 1; min-width: 0; font-size: 14.5px; line-height: 1.35; }
+.recordatorio .texto small {
+  display: block;
+  font-size: 12px;
+  color: var(--texto-suave);
+  margin-top: 2px;
+}
+.recordatorio.atrasado .texto small { color: #ff9d9d; }
+.recordatorio.para-hoy .texto small { color: #f6b57a; }
+
+/* Casilla redonda: es un gesto de "listo", no un formulario. */
+.tildar {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 2px solid var(--borde-fuerte);
+  background: none;
+  cursor: pointer;
+  padding: 0;
+  position: relative;
+}
+button.tildar:hover { border-color: var(--verde); background: rgba(46, 158, 91, .16); }
+button.tildar:hover::after {
+  content: "";
+  position: absolute;
+  left: 6px;
+  top: 2px;
+  width: 6px;
+  height: 12px;
+  border: solid var(--verde);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+.tildar.hecho {
+  border-color: var(--verde);
+  background: var(--verde);
+}
+
+.recordatorio .borrar {
+  flex: none;
+  background: none;
+  border: 0;
+  color: var(--texto-suave);
+  font-size: 21px;
+  line-height: 1;
+  cursor: pointer;
+  padding: 0 4px;
+}
+.recordatorio .borrar:hover { color: #ff9d9d; }
+
+.recordatorio.hecho-ya { opacity: .55; }
+.recordatorio.hecho-ya .texto { text-decoration: line-through; }
+
+/* ===========================================================================
+   CHECKLIST DE LA FICHA
+   Los tildes son calculados, no marcables. Por eso son marcas de estado y no
+   casillas: una casilla invita a tildarla, y acá el tilde lo pone el dato.
+   =========================================================================== */
+.panel.falta-algo { border-left: 3px solid var(--rojo); }
+
+.checklist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.checklist li {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  padding: 11px 13px;
+  border: 1px solid var(--borde);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, .03);
+}
+.checklist .que { flex: 1; min-width: 0; }
+.checklist .etiqueta-check {
+  display: block;
+  font-size: 11.5px;
+  color: var(--texto-suave);
+  text-transform: uppercase;
+  letter-spacing: .6px;
+  margin-bottom: 2px;
+}
+.checklist .que b { font-size: 15px; color: #fff; font-weight: 600; }
+
+.marca-check {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  font-size: 14px;
+  line-height: 1;
+}
+.checklist li.ok   .marca-check { background: rgba(46, 158, 91, .18);  color: #6fdc9c; }
+.checklist li.ok   .marca-check::before { content: "✓"; }
+.checklist li.falta .marca-check { background: rgba(224, 82, 82, .20);  color: #ff9d9d; }
+.checklist li.falta .marca-check::before { content: "!"; }
+.checklist li.pendiente .marca-check { background: rgba(255, 255, 255, .08); color: var(--texto-suave); }
+.checklist li.pendiente .marca-check::before { content: "–"; }
+.checklist li.menor .marca-check { background: rgba(240, 126, 38, .20); color: #f6b57a; }
+.checklist li.menor .marca-check::before { content: "18"; font-size: 10.5px; }
+.checklist li.mayor .marca-check { background: rgba(91, 184, 232, .18); color: var(--celeste); }
+.checklist li.mayor .marca-check::before { content: "18"; font-size: 10.5px; }
+
+.checklist li.falta { border-color: rgba(224, 82, 82, .40); }
+.checklist li.falta .que b { color: #ff9d9d; }
+
+/* ===========================================================================
+   GRUPO "COMISIÓN" EN LA BARRA LATERAL
+   No es una caja aparte: es un rótulo de sección y debajo ítems idénticos a
+   los de arriba. Meter un recuadro con borde propio hacía que el menú
+   pareciera dos menús pegados.
+   =========================================================================== */
+.grupo-nav { margin-top: 14px; }
+
+.titulo-grupo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 8px 14px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--texto-suave);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+  cursor: pointer;
+  text-align: left;
+}
+.titulo-grupo:hover { color: var(--texto); }
+.titulo-grupo:focus { outline: none; }
+.titulo-grupo:focus-visible { outline: 2px solid var(--celeste); outline-offset: 2px; }
+
+/* La línea llena el espacio entre el rótulo y la flecha. */
+.titulo-grupo .raya {
+  flex: 1;
+  height: 1px;
+  background: var(--borde);
+}
+.titulo-grupo .flecha { display: flex; flex: none; transition: transform .18s ease; }
+.grupo-nav.abierto .titulo-grupo { color: var(--texto); }
+.grupo-nav.abierto .titulo-grupo .flecha { transform: rotate(180deg); }
+
+/* Los ítems del grupo son iguales a los de arriba: heredan de .lateral-nav a
+   y acá solo se controla si se ven. */
+.items-grupo { display: none; flex-direction: column; gap: 3px; margin-top: 3px; }
+.grupo-nav.abierto .items-grupo { display: flex; }
+
+.items-grupo .separador-grupo {
+  height: 1px;
+  background: var(--borde);
+  margin: 8px 14px;
+}
+
+/* --- Cobranza: pagos anulados y formulario de anulación ---------------- */
+tr.anulado td { color: var(--texto-suave); }
+details.anular { display: inline-block; }
+details.anular summary { list-style: none; cursor: pointer; }
+details.anular summary::-webkit-details-marker { display: none; }
+details.anular[open] form {
+  display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; min-width: 260px;
+}
+details.anular[open] form input { flex: 1 1 200px; padding: 8px 10px; font-size: 14px; }
+.lista-meses { list-style: none; padding: 0; margin: 0 0 16px; }
+.lista-meses li { border-bottom: 1px solid var(--borde); }
+.lista-meses label {
+  display: flex; align-items: center; gap: 12px; padding: 12px 4px; cursor: pointer;
+}
+.lista-meses input[type=checkbox] { width: 20px; height: 20px; accent-color: var(--celeste); }
+.lista-meses .que { flex: 1; }
+.lista-meses .cuanto { font-weight: 700; }
+.numero-fijo {
+  padding: 11px 13px; border: 1px solid var(--borde); border-radius: 9px;
+  font-size: 16px; font-weight: 700; background: rgba(255, 255, 255, .02);
+}
+
+/* --- Sorteo ------------------------------------------------------------ */
+.numero-sorteo {
+  display: inline-block; font-weight: 800; letter-spacing: 1.5px; font-variant-numeric: tabular-nums;
+  padding: 4px 10px; border-radius: 8px; background: var(--celeste-claro); color: var(--celeste);
+}
+.numero-sorteo.grande { font-size: 26px; padding: 8px 16px; }
+.numeros-sorteo { font-variant-numeric: tabular-nums; font-size: 13px; color: var(--texto-suave); word-spacing: 6px; margin: 8px 0 4px; }

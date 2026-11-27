@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% block titulo %}Cuenta de {{ evento.titulo }}{% endblock %}
+
+{% block contenido %}
+<div class="acciones">
+  <a href="{% url 'administracion:caja' %}" class="boton secundario chico">← Administración</a>
+  <a href="{% url 'agenda:editar' evento.pk %}" class="boton secundario chico">Ver en el calendario</a>
+</div>
+
+<h1>{{ evento.titulo }}</h1>
+<p class="subtitulo">
+  {{ evento.fecha|date:"l j \d\e F \d\e Y" }}{% if evento.horario_texto %} · {{ evento.horario_texto }}{% endif %}
+  {% if evento.lugar %} · {{ evento.lugar }}{% endif %} ·
+  {{ evento.get_tipo_display }}
+</p>
+
+<div class="grilla" style="margin-bottom:20px;">
+  <div class="metrica bien">
+    <div class="cuerpo">
+      <div class="numero">$ {{ cuenta.ingresos|floatformat:0 }}</div>
+      <div class="etiqueta">Entró</div>
+    </div>
+  </div>
+  <div class="metrica alerta">
+    <div class="cuerpo">
+      <div class="numero">$ {{ cuenta.egresos|floatformat:0 }}</div>
+      <div class="etiqueta">Salió</div>
+    </div>
+  </div>
+  <div class="metrica {% if cuenta.saldo >= 0 %}bien{% else %}alerta{% endif %}">
+    <div class="cuerpo">
+      <div class="numero">$ {{ cuenta.saldo|floatformat:0 }}</div>
+      <div class="etiqueta">{% if cuenta.saldo >= 0 %}Ganancia{% else %}Pérdida{% endif %}</div>
+    </div>
+  </div>
+</div>
+
+<div class="panel">
+  <div class="encabezado-panel">
+    <h2>Cuenta corriente</h2>
+    <div class="relleno"></div>
+    <a href="{% url 'administracion:nuevo' %}?evento={{ evento.pk }}" class="ver-todo">
+      Cargar movimiento
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M12 5v14M5 12h14"/>
+      </svg>
+    </a>
+  </div>
+  <div class="tabla-scroll">
+    <table class="tabla">
+      <thead>
+        <tr><th>Fecha</th><th>Concepto</th><th class="oculto-movil">Rubro</th>
+        <th class="oculto-movil">A quién / de quién</th><th>Entró</th><th>Salió</th><th></th></tr>
+      </thead>
+      <tbody>
+      {% for m in movimientos %}
+        <tr>
+          <td>{{ m.fecha|date:"d/m/Y" }}</td>
+          <td>
+            {{ m.descripcion }}
+            {% if m.comprobante %}<div class="ayuda">Comprobante {{ m.comprobante }}</div>{% endif %}
+          </td>
+          <td class="oculto-movil">{{ m.get_rubro_display }}</td>
+          <td class="oculto-movil">{{ m.entidad|default:"—" }}</td>
+          <td>{% if m.es_ingreso %}<span class="semaforo vigente">$ {{ m.monto|floatformat:0 }}</span>{% endif %}</td>
+          <td>{% if not m.es_ingreso %}<span class="semaforo vencida">$ {{ m.monto|floatformat:0 }}</span>{% endif %}</td>
+          <td><a href="{% url 'administracion:editar' m.pk %}" class="boton chico secundario">Editar</a></td>
+        </tr>
+      {% empty %}
+        <tr>
+          <td colspan="7">
+            <div class="vacio">
+              <p>Este evento todavía no tiene movimientos.</p>
+              <a href="{% url 'administracion:nuevo' %}?evento={{ evento.pk }}" class="boton">Cargar el primero</a>
+            </div>
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+      {% if movimientos %}
+      <tfoot>
+        <tr>
+          <th colspan="4" style="text-align:right;">Totales</th>
+          <th>$ {{ cuenta.ingresos|floatformat:0 }}</th>
+          <th>$ {{ cuenta.egresos|floatformat:0 }}</th>
+          <th></th>
+        </tr>
+      </tfoot>
+      {% endif %}
+    </table>
+  </div>
+</div>
+{% endblock %}

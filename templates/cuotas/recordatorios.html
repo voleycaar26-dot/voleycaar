@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% block titulo %}Recordar deudas{% endblock %}
+
+{% block contenido %}
+<div class="acciones">
+  <a href="{% url 'cuotas:lista' %}" class="boton secundario chico">← Cobranza</a>
+</div>
+
+<h1>Recordar deudas</h1>
+<p class="subtitulo">
+  {% if filas %}
+    {{ filas|length }} jugador{{ filas|length|pluralize:"es" }} con cuotas vencidas, por $ {{ total|floatformat:0 }}.
+    Arriba quienes todavía no recibieron aviso.
+  {% else %}
+    Nadie debe cuotas vencidas.
+  {% endif %}
+</p>
+
+{% if sin_telefono %}
+  <div class="mensaje warning">
+    {{ sin_telefono }} no tiene{{ sin_telefono|pluralize:"n" }} teléfono cargado. Sin teléfono no hay a quién
+    escribirle: cargá el del adulto responsable desde “Cargar teléfono”.
+  </div>
+{% endif %}
+
+{% if filas %}
+<div class="tabla-scroll">
+  <table class="tabla">
+    <thead>
+      <tr>
+        <th>Jugador</th>
+        <th class="oculto-movil">Debe</th>
+        <th>Total</th>
+        <th class="oculto-movil">Último aviso</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for f in filas %}
+        <tr>
+          <td>
+            <a href="{{ f.jugador.get_absolute_url }}">{{ f.jugador }}</a>
+            <div class="ayuda">{{ f.categoria }}{% if f.contacto %} · se le escribe a {{ f.contacto }}{% endif %}</div>
+          </td>
+          <td class="oculto-movil">
+            {% for c in f.cuotas %}{{ c.periodo|date:"F"|capfirst }}{% if not forloop.last %}, {% endif %}{% endfor %}
+          </td>
+          <td>
+            $ {{ f.deuda|floatformat:0 }}
+            {% if f.vencido != f.deuda %}<div class="ayuda">$ {{ f.vencido|floatformat:0 }} vencido</div>{% endif %}
+          </td>
+          <td class="oculto-movil">
+            {% if f.ultimo %}
+              <span class="{% if f.reciente %}semaforo por_vencer{% endif %}">{{ f.ultimo.enviado_en|timesince }}</span>
+              <div class="ayuda">{{ f.ultimo.enviado_en|date:"d/m H:i" }}{% if f.ultimo.enviado_por %} · {{ f.ultimo.enviado_por }}{% endif %}</div>
+            {% else %}
+              <span style="color:var(--texto-suave);">Nunca</span>
+            {% endif %}
+          </td>
+          <td>
+            {% if f.tiene_telefono %}
+              <a href="{% url 'cuotas:recordar' f.jugador.pk %}" target="_blank" rel="noopener"
+                 class="boton chico{% if f.reciente %} secundario{% endif %}"
+                 {% if f.reciente %}onclick="return confirm('Ya se le avisó {{ f.ultimo.enviado_en|timesince }} atrás. ¿Mandar otro?');"{% endif %}>
+                WhatsApp
+              </a>
+            {% else %}
+              <a href="{% url 'padron:editar' f.jugador.pk %}" class="boton chico secundario">Cargar teléfono</a>
+            {% endif %}
+          </td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+<p class="ayuda" style="margin-top:10px;">
+  El botón abre WhatsApp con el mensaje ya escrito: lo leés, lo cambiás si hace falta y lo mandás vos.
+  Queda anotado quién avisó y cuándo, para no escribirle dos veces a la misma familia.
+</p>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block titulo %}Recibo · {{ jugador }}{% endblock %}
+
+{% block contenido %}
+<div class="acciones">
+  <a href="{% url 'cuotas:lista' %}" class="boton secundario chico">← Cuotas</a>
+  <a href="{{ jugador.get_absolute_url }}" class="boton secundario chico">Ficha del jugador</a>
+</div>
+
+<h1>Cobrado: $ {{ total|floatformat:0 }}</h1>
+<p class="subtitulo">{{ jugador }} · {{ pagos|length }} cuota{{ pagos|length|pluralize }} · {{ pago.get_medio_display }}</p>
+
+<div class="tarjeta">
+  <ul class="lista-meses">
+    {% for p in pagos %}
+      <li><label style="cursor:default;">
+        <span class="que"><b>{{ p.cuota.periodo|date:"F Y"|capfirst }}</b></span>
+        <span class="cuanto">$ {{ p.monto|floatformat:0 }}</span>
+      </label></li>
+    {% endfor %}
+  </ul>
+  <div class="acciones" style="margin:0;">
+    <a href="{% url 'cuotas:recibo' pago.pk %}" target="_blank" rel="noopener" class="boton">Descargar recibo (PDF)</a>
+  </div>
+  <p class="ayuda">Un solo recibo con todos los meses. Lo podés mandar por WhatsApp a la familia o imprimirlo.</p>
+</div>
+{% endblock %}

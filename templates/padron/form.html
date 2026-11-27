@@ -8,7 +8,7 @@
   {% csrf_token %}
 
   <div class="tarjeta">
-    <h3>Datos de la alumna</h3>
+    <h3>Datos del jugador</h3>
     <div class="fila">
       {% for campo in form %}
         {% if campo.field.widget.input_type == 'checkbox' %}

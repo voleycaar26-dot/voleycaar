@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+{% block titulo %}{{ equipo.nombre }}{% endblock %}
+
+{% block contenido %}
+<div class="acciones">
+  <a href="{% url 'partidos:liga' %}" class="boton secundario chico">← Liga</a>
+  <a href="{% url 'core:categoria' equipo.categoria.pk %}" class="boton secundario chico">{{ equipo.categoria.nombre }}</a>
+</div>
+
+<h1>{{ equipo.nombre }}</h1>
+<p class="subtitulo">
+  {{ equipo.categoria.nombre }} · Temporada {{ equipo.categoria.temporada.anio }}
+  {% if equipo.torneo %} · {{ equipo.torneo }}{% endif %} ·
+  {{ integrantes|length }} jugador{{ integrantes|length|pluralize:"es" }}
+</p>
+
+{% if editable %}
+<div class="acciones">
+  <a href="{% url 'partidos:plantel' equipo.pk %}" class="boton">Armar el plantel y los números</a>
+  <a href="{% url 'partidos:partido_nuevo' equipo.pk %}" class="boton naranja">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <path d="M12 5v14M5 12h14"/>
+    </svg>
+    Nuevo partido
+  </a>
+</div>
+{% endif %}
+
+{% if equipo.camisetas_sin_devolver %}
+  <div class="mensaje warning">
+    Faltan devolver {{ equipo.camisetas_sin_devolver }} camiseta{{ equipo.camisetas_sin_devolver|pluralize:"s" }}.
+  </div>
+{% elif integrantes %}
+  <div class="mensaje success">Volvieron todas las camisetas del equipo.</div>
+{% endif %}
+
+<div class="panel">
+  <div class="encabezado-panel"><h2>Plantel y camisetas</h2></div>
+  <div class="tabla-scroll">
+    <table class="tabla">
+      <thead>
+        <tr><th>N°</th><th>Jugador</th><th>Apto médico</th><th>Camiseta</th><th class="oculto-movil">Nota</th></tr>
+      </thead>
+      <tbody>
+      {% for i in integrantes %}
+        <tr>
+          <td><b style="font-size:17px;">{{ i.numero }}</b></td>
+          <td><a href="{{ i.jugador.get_absolute_url }}">{{ i.jugador }}</a></td>
+          <td>
+            <span class="semaforo {{ i.jugador.estado_medico }}">
+              {% if i.jugador.ficha_medica_actual %}{{ i.jugador.ficha_medica_actual.estado_texto }}{% else %}Sin ficha{% endif %}
+            </span>
+          </td>
+          <td>
+            {% if i.devuelta %}<span class="semaforo vigente">Devuelta</span>
+            {% else %}<span class="semaforo por_vencer">La tiene el jugador</span>{% endif %}
+          </td>
+          <td class="oculto-movil">{{ i.observaciones|default:"—" }}</td>
+        </tr>
+      {% empty %}
+        <tr>
+          <td colspan="5">
+            <div class="vacio">
+              <p>El equipo todavía no tiene jugadores.</p>
+              {% if editable %}<a href="{% url 'partidos:plantel' equipo.pk %}" class="boton">Elegir quiénes lo integran</a>{% endif %}
+            </div>
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="panel">
+  <div class="encabezado-panel"><h2>Partidos</h2></div>
+  <div class="tabla-scroll">
+    <table class="tabla">
+      <thead>
+        <tr><th>Fecha</th><th>Horario</th><th>Rival</th><th class="oculto-movil">Condición</th>
+        <th class="oculto-movil">Locación</th>{% if editable %}<th></th>{% endif %}</tr>
+      </thead>
+      <tbody>
+      {% for p in partidos %}
+        <tr>
+          <td>{{ p.fecha|date:"d/m/Y" }}</td>
+          <td>{% if p.hora %}{{ p.hora|time:"H:i" }}{% else %}—{% endif %}</td>
+          <td>{{ p.rival }}</td>
+          <td class="oculto-movil">{{ p.get_condicion_display }}</td>
+          <td class="oculto-movil">{{ p.lugar|default:"—" }}</td>
+          {% if editable %}
+            <td>
+              <form method="post" action="{% url 'partidos:partido_borrar' p.pk %}"
+                    onsubmit="return confirm('¿Borrar el partido contra {{ p.rival }}?');">
+                {% csrf_token %}
+                <button type="submit" class="boton chico peligro">Borrar</button>
+              </form>
+            </td>
+          {% endif %}
+        </tr>
+      {% empty %}
+        <tr>
+          <td colspan="6">
+            <div class="vacio">
+              <p>Este equipo todavía no tiene partidos cargados.</p>
+              {% if editable %}<a href="{% url 'partidos:partido_nuevo' equipo.pk %}" class="boton">Cargar el primero</a>{% endif %}
+            </div>
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

@@ -4,4 +4,4 @@ from django.apps import AppConfig
 class PadronConfig(AppConfig):
     default_auto_field = "django.db.models.BigAutoField"
     name = "apps.padron"
-    verbose_name = "Padrón de alumnas"
+    verbose_name = "Padrón de jugadores"

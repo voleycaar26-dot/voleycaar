@@ -1,0 +1,146 @@
+{% extends "base.html" %}
+{% block titulo %}Cobrar · {{ cuota.jugador }}{% endblock %}
+
+{% block contenido %}
+<div class="acciones">
+  <a href="{% url 'cuotas:lista' %}" class="boton secundario chico">← Cuotas</a>
+  <a href="{{ cuota.jugador.get_absolute_url }}" class="boton secundario chico">Ficha del jugador</a>
+  {% if cuota.saldo > 0 and not cuota.exenta %}
+    {% if whatsapp %}
+      <a href="{% url 'cuotas:recordar' cuota.jugador.pk %}" target="_blank" rel="noopener" class="boton secundario chico">Recordar por WhatsApp</a>
+    {% else %}
+      <a href="{% url 'padron:editar' cuota.jugador.pk %}" class="boton secundario chico">Cargar teléfono para recordarle</a>
+    {% endif %}
+  {% endif %}
+</div>
+
+<h1>{{ cuota.jugador }}</h1>
+<p class="subtitulo">
+  {{ cuota.inscripcion.categoria.nombre }} · Cuota de {{ cuota.periodo|date:"F Y" }} ·
+  vence el {{ cuota.vencimiento|date:"d/m/Y" }}
+</p>
+
+<div class="grilla" style="margin-bottom:20px;">
+  <div class="metrica">
+    <div class="cuerpo">
+      <div class="numero">$ {{ cuota.monto|floatformat:0 }}</div>
+      <div class="etiqueta">Monto de la cuota</div>
+    </div>
+  </div>
+  <div class="metrica bien">
+    <div class="cuerpo">
+      <div class="numero">$ {{ cuota.pagado|floatformat:0 }}</div>
+      <div class="etiqueta">Pagado</div>
+    </div>
+  </div>
+  <div class="metrica {% if cuota.saldo > 0 %}alerta{% else %}bien{% endif %}">
+    <div class="cuerpo">
+      <div class="numero">$ {{ cuota.saldo|floatformat:0 }}</div>
+      <div class="etiqueta">Saldo</div>
+    </div>
+  </div>
+</div>
+
+{% if cuota.exenta %}
+  <div class="mensaje info">
+    Esta cuota está exenta{% if cuota.motivo_exencion %}: {{ cuota.motivo_exencion }}{% endif %}.
+    No se cobra y no cuenta como deuda.
+  </div>
+{% elif cuota.saldo > 0 %}
+{% if otras_impagas %}
+  <div class="mensaje info">
+    {{ cuota.jugador.nombre }} debe también
+    {% for c in otras_impagas %}{{ c.periodo|date:"F"|lower }}{% if not forloop.last %}, {% endif %}{% endfor %}.
+    <a href="{% url 'cuotas:cobrar_varias' cuota.jugador.pk %}"><strong>Cobrar varios meses juntos</strong></a>
+  </div>
+{% endif %}
+<div class="tarjeta">
+  <h3>Registrar un pago</h3>
+  <form method="post">
+    {% csrf_token %}
+    <div class="fila">
+      <div class="campo">
+        <label>Monto</label>
+        <div class="numero-fijo">$ {{ cuota.saldo|floatformat:0 }}</div>
+        <div class="ayuda">La cuota se paga completa, no en partes.</div>
+      </div>
+      <div class="campo">
+        <label for="fecha">Fecha</label>
+        <input type="date" name="fecha" id="fecha" value="{{ hoy|date:'Y-m-d' }}">
+      </div>
+      <div class="campo">
+        <label for="medio">Medio</label>
+        <select name="medio" id="medio">
+          {% for valor, etiqueta in medios %}<option value="{{ valor }}">{{ etiqueta }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="campo">
+        <label for="comprobante">Comprobante</label>
+        <input type="text" name="comprobante" id="comprobante" maxlength="60"
+               placeholder="N° de recibo u operación">
+      </div>
+    </div>
+    <div class="campo">
+      <label for="observaciones">Observaciones</label>
+      <input type="text" name="observaciones" id="observaciones" maxlength="200">
+    </div>
+    <div class="acciones" style="margin-top:12px;">
+      <button type="submit" class="boton">Registrar pago</button>
+    </div>
+  </form>
+</div>
+{% else %}
+  <div class="mensaje success">Esta cuota está saldada.</div>
+{% endif %}
+
+<div class="panel">
+  <div class="encabezado-panel"><h2>Pagos registrados</h2></div>
+  <div class="tabla-scroll">
+    <table class="tabla">
+      <thead>
+        <tr><th>Fecha</th><th>Monto</th><th>Medio</th><th class="oculto-movil">Comprobante</th>
+        <th class="oculto-movil">Quién cobró</th><th></th></tr>
+      </thead>
+      <tbody>
+      {% for p in pagos %}
+        <tr id="pago-{{ p.pk }}"{% if p.anulado %} class="anulado"{% endif %}>
+          <td>{{ p.fecha|date:"d/m/Y" }}</td>
+          <td>{% if p.anulado %}<s>$ {{ p.monto|floatformat:0 }}</s>{% else %}$ {{ p.monto|floatformat:0 }}{% endif %}</td>
+          <td>{{ p.get_medio_display }}</td>
+          <td class="oculto-movil">{{ p.comprobante|default:"—" }}</td>
+          <td class="oculto-movil">{{ p.registrado_por|default:"—" }}</td>
+          <td>
+            {% if p.anulado %}
+              <span class="semaforo vencida">Anulado</span>
+              <div class="ayuda">
+                {{ p.anulado_en|date:"d/m/Y H:i" }}{% if p.anulado_por %} por {{ p.anulado_por }}{% endif %}:
+                {{ p.motivo_anulacion }}
+              </div>
+            {% else %}
+              <div class="acciones" style="margin:0;">
+                <a href="{% url 'cuotas:recibo' p.pk %}" target="_blank" rel="noopener" class="boton chico">Recibo</a>
+                <details class="anular">
+                  <summary class="boton chico secundario">Anular</summary>
+                  <form method="post" action="{% url 'cuotas:anular_pago' p.pk %}">
+                    {% csrf_token %}
+                    <input type="text" name="motivo" maxlength="200" required
+                           placeholder="Motivo: cargado dos veces, monto mal…">
+                    <button type="submit" class="boton chico peligro">Anular pago de $ {{ p.monto|floatformat:0 }}</button>
+                  </form>
+                </details>
+              </div>
+            {% endif %}
+          </td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="6" style="color:var(--texto-suave);">Todavía no se registró ningún pago.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <p class="ayuda" style="margin-top:10px;">
+    Los pagos no se borran: se anulan con un motivo y quedan a la vista, para
+    que cualquiera de la comisión pueda ver qué pasó.
+  </p>
+</div>
+{% endblock %}

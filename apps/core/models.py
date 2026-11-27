@@ -2,8 +2,8 @@
 Módulo 3 · Temporadas y categorías
 
 Van en la primera migración junto con el padrón, aunque las pantallas se
-construyan después. El motivo es de datos, no de pantallas: una alumna no
-existe suelta en el sistema, existe *inscripta en una temporada y una
+construyan después. El motivo es de datos, no de pantallas: un jugador no
+existe suelta en el sistema, existe *inscripto en una temporada y una
 categoría*. Si el padrón se carga primero y esto se agrega después, hay que
 migrar ochenta filas sin saber a qué temporada pertenecen.
 """
@@ -52,7 +52,7 @@ class Temporada(models.Model):
         return cls.objects.filter(activa=True).first() or cls.objects.first()
 
     @property
-    def cantidad_inscriptas(self):
+    def cantidad_inscriptos(self):
         from apps.padron.models import Inscripcion
 
         return Inscripcion.objects.filter(categoria__temporada=self, activa=True).count()
@@ -102,7 +102,7 @@ class Categoria(models.Model):
         return f"{self.nombre} · {self.temporada.anio}"
 
     @property
-    def cantidad_inscriptas(self):
+    def cantidad_inscriptos(self):
         return self.inscripciones.filter(activa=True).count()
 
     @property

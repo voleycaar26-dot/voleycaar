@@ -1,0 +1,180 @@
+{% load static %}<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<style>
+  /* Papel, no pantalla: fondo blanco y tinta oscura. El tema oscuro del
+     sistema impreso sale casi todo negro y se come el tóner. */
+  @page {
+    size: A4;
+    margin: 15mm 14mm 18mm;
+    @bottom-center {
+      content: "Página " counter(page) " de " counter(pages);
+      font-family: "Helvetica", Arial, sans-serif;
+      font-size: 7.5pt;
+      color: #8b98a4;
+    }
+  }
+  body { font-family: "Helvetica", Arial, sans-serif; font-size: 10pt; color: #1a2733; }
+
+  .encabezado { border-bottom: 3px solid #5BB8E8; padding-bottom: 10px; margin-bottom: 6px; }
+  .encabezado .escudo { height: 52px; float: right; }
+  .encabezado .actividad { font-size: 8.5pt; color: #F07E26; font-weight: bold;
+                           text-transform: uppercase; letter-spacing: 1px; margin: 0; }
+  .encabezado h1 { color: #0E2A4E; font-size: 16pt; margin: 2px 0; letter-spacing: .3px; }
+  .encabezado .club { font-size: 9.5pt; color: #55636f; margin: 0; }
+  .emitido { font-size: 8pt; color: #8b98a4; margin: 0 0 16px; }
+
+  h2 { font-size: 10pt; color: #0E2A4E; text-transform: uppercase; letter-spacing: .8px;
+       border-bottom: 1px solid #dfe5ec; padding-bottom: 4px; margin: 20px 0 10px; }
+
+  .cifras { width: 100%; border-collapse: separate; border-spacing: 6px 0; margin-bottom: 10px; }
+  .cifras td { width: 25%; border: 1px solid #dfe5ec; border-radius: 6px; padding: 9px 11px; }
+  .cifras .n { font-size: 17pt; font-weight: bold; color: #0E2A4E; display: block; line-height: 1.1; }
+  .cifras .e { font-size: 7.5pt; color: #6b7885; text-transform: uppercase; letter-spacing: .4px; }
+  .cifras td.ok  { border-left: 3px solid #2e9e5b; }
+  .cifras td.mal { border-left: 3px solid #d94848; }
+  .cifras td.avi { border-left: 3px solid #F07E26; }
+  .cifras td.neu { border-left: 3px solid #5BB8E8; }
+
+  table.datos { width: 100%; border-collapse: collapse; font-size: 9.5pt; }
+  table.datos th { text-align: left; background: #eef4f9; color: #0E2A4E; font-size: 7.5pt;
+                   text-transform: uppercase; letter-spacing: .6px; padding: 6px 8px;
+                   border-bottom: 1px solid #dfe5ec; }
+  table.datos td { padding: 6px 8px; border-bottom: 1px solid #eef1f5; }
+  table.datos tr:last-child td { border-bottom: none; }
+  td.num { text-align: right; }
+
+  .aviso { background: #e8f5fc; border-left: 3px solid #5BB8E8; padding: 7px 10px;
+           font-size: 8pt; color: #14567d; margin: 10px 0 12px; }
+  .nota { font-size: 8pt; color: #6b7885; margin: 6px 0 0; }
+  .firma { margin-top: 30px; width: 100%; }
+  .firma td { padding-top: 34px; width: 50%; }
+  .linea-firma { border-top: 1px solid #1a2733; padding-top: 4px; font-size: 8pt;
+                 text-align: center; color: #55636f; }
+</style>
+</head>
+<body>
+
+<div class="encabezado">
+  <img src="{% static 'img/escudo.png' %}" alt="" class="escudo">
+  <p class="actividad">{{ CLUB.actividad }}</p>
+  <h1>Reporte {% if es_anual %}anual {{ anio }}{% else %}de {{ nombre_mes }} de {{ anio }}{% endif %}</h1>
+  <p class="club">{{ CLUB.nombre }} · {{ CLUB.localidad }}</p>
+</div>
+<p class="emitido">
+  Período: {{ desde|date:"d/m/Y" }} al {{ hasta|date:"d/m/Y" }} ·
+  Emitido el {{ hoy|date:"d/m/Y" }}
+</p>
+
+<h2>Participantes de la temporada</h2>
+<table class="cifras">
+  <tr>
+    <td class="neu"><span class="n">{{ jugadores_distintos }}</span><span class="e">Deportistas</span></td>
+    <td class="neu"><span class="n">{{ inscripciones_activas }}</span><span class="e">Inscripciones activas</span></td>
+    <td class="ok"><span class="n">{{ compiten }}</span><span class="e">Compiten</span></td>
+    <td class="avi"><span class="n">{{ bajas }}</span><span class="e">Bajas</span></td>
+  </tr>
+</table>
+<table class="datos">
+  <thead><tr><th>Categoría</th><th class="num">Inscriptos</th><th class="num">Compiten</th></tr></thead>
+  <tbody>
+  {% for f in por_categoria %}
+    <tr><td>{{ f.categoria.nombre }}</td><td class="num">{{ f.inscriptos }}</td><td class="num">{{ f.compiten }}</td></tr>
+  {% empty %}
+    <tr><td colspan="3">Sin categorías cargadas en esta temporada.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+
+<h2>Aptos médicos</h2>
+<div class="aviso">
+  Estado <strong>al {{ hoy|date:"d/m/Y" }}</strong>, no al cierre del período. El
+  sistema guarda la ficha vigente de cada deportista, no el histórico de estados.
+</div>
+<table class="cifras">
+  <tr>
+    <td class="ok"><span class="n">{{ medico.vigente }}</span><span class="e">Apto vigente{% if pct_habilitados is not None %} · {{ pct_habilitados }}%{% endif %}</span></td>
+    <td class="avi"><span class="n">{{ medico.por_vencer }}</span><span class="e">Por vencer</span></td>
+    <td class="mal"><span class="n">{{ medico.vencida }}</span><span class="e">Vencidos</span></td>
+    <td class="mal"><span class="n">{{ medico.sin_ficha }}</span><span class="e">Sin ficha</span></td>
+  </tr>
+</table>
+
+<h2>Concurrencia a los entrenamientos</h2>
+<table class="cifras">
+  <tr>
+    <td class="neu"><span class="n">{{ entrenamientos }}</span><span class="e">Entrenamientos</span></td>
+    <td class="ok"><span class="n">{% if concurrencia is not None %}{{ concurrencia }}%{% else %}—{% endif %}</span><span class="e">Concurrencia</span></td>
+    <td class="neu"><span class="n">{% if promedio_por_entrenamiento %}{{ promedio_por_entrenamiento }}{% else %}—{% endif %}</span><span class="e">Promedio por entrenamiento</span></td>
+    <td class="mal"><span class="n">{{ ausentes }}</span><span class="e">Ausencias</span></td>
+  </tr>
+</table>
+{% if asistencia_por_categoria %}
+<table class="datos">
+  <thead><tr><th>Categoría</th><th class="num">Entrenamientos</th><th class="num">Presentes</th><th class="num">Concurrencia</th></tr></thead>
+  <tbody>
+  {% for f in asistencia_por_categoria %}
+    <tr>
+      <td>{{ f.categoria.nombre }}</td>
+      <td class="num">{{ f.entrenamientos }}</td>
+      <td class="num">{{ f.presentes }} de {{ f.registros }}</td>
+      <td class="num">{{ f.porcentaje }}%</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}
+  <p class="nota">No se tomó asistencia en el período.</p>
+{% endif %}
+
+{% if ve_plata %}
+<h2>Cuotas</h2>
+<table class="cifras">
+  <tr>
+    <td class="neu"><span class="n">$ {{ emitido|floatformat:0 }}</span><span class="e">Emitido</span></td>
+    <td class="ok"><span class="n">$ {{ cobrado|floatformat:0 }}</span><span class="e">Cobrado{% if cobranza is not None %} · {{ cobranza }}%{% endif %}</span></td>
+    <td class="mal"><span class="n">$ {{ adeudado|floatformat:0 }}</span><span class="e">Por cobrar</span></td>
+    <td class="avi"><span class="n">{{ al_dia }}</span><span class="e">Al día{% if pct_al_dia is not None %} · {{ pct_al_dia }}%{% endif %}</span></td>
+  </tr>
+</table>
+<p class="nota">
+  {{ con_deuda }} deportista{{ con_deuda|pluralize:"s" }} con deuda vencida.
+  {% if exento %} Hay además $ {{ exento|floatformat:0 }} en cuotas exentas (becas), que no cuentan como deuda.{% endif %}
+</p>
+{% endif %}
+
+{% if es_anual and meses %}
+<h2>Mes a mes</h2>
+<table class="datos">
+  <thead>
+    <tr>
+      <th>Mes</th><th class="num">Presentes</th><th class="num">Concurrencia</th>
+      {% if ve_plata %}<th class="num">Emitido</th><th class="num">Cobrado</th>{% endif %}
+    </tr>
+  </thead>
+  <tbody>
+  {% for m in meses %}
+    <tr>
+      <td>{{ m.nombre|capfirst }}</td>
+      <td class="num">{{ m.presentes }} de {{ m.registros }}</td>
+      <td class="num">{% if m.concurrencia is None %}—{% else %}{{ m.concurrencia }}%{% endif %}</td>
+      {% if ve_plata %}
+        <td class="num">$ {{ m.emitido|floatformat:0 }}</td>
+        <td class="num">$ {{ m.cobrado|floatformat:0 }}</td>
+      {% endif %}
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endif %}
+
+<table class="firma">
+  <tr>
+    <td><div class="linea-firma">Firma · Subcomisión de Vóley</div></td>
+    <td><div class="linea-firma">Firma · Tesorería</div></td>
+  </tr>
+</table>
+
+</body>
+</html>

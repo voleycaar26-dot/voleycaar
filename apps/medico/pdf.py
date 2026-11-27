@@ -47,3 +47,25 @@ def ficha_medica_pdf(alumno, ficha=None, en_blanco=False):
     slug = f"{alumno.apellido}-{alumno.nombre}".lower().replace(" ", "-")
     sufijo = "en-blanco" if en_blanco else "ficha-medica"
     return render_pdf("medico/pdf_ficha.html", contexto, f"{slug}-{sufijo}.pdf")
+
+
+def fichas_faltantes_pdf(jugadores):
+    """
+    Un PDF con una ficha en blanco por cada jugador sin apto vigente.
+
+    Es el papel que se reparte en el entrenamiento para que las familias lo
+    lleven al médico. Imprimir de a una a doce jugadores es lo que hace que no se
+    imprima ninguna.
+    """
+    contexto = {
+        "jugadores": jugadores,
+        "en_blanco": True,
+        "ficha": None,
+        "CLUB": settings.CLUB,
+        "hoy": timezone.localdate(),
+    }
+    return render_pdf(
+        "medico/pdf_faltantes.html",
+        contexto,
+        f"aptos-faltantes-{timezone.localdate():%Y-%m-%d}.pdf",
+    )

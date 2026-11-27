@@ -1,65 +1,117 @@
 {% extends "base.html" %}
-{% block titulo %}{{ alumna }}{% endblock %}
+{% block titulo %}{{ jugador }}{% endblock %}
 
 {% block contenido %}
 <div class="tarjeta">
-  <div class="cabecera-alumna">
-    {% if alumna.foto %}
-      <img src="{{ alumna.foto.url }}" alt="" class="avatar">
+  <div class="cabecera-jugador">
+    {% if jugador.foto %}
+      <img src="{{ jugador.foto.url }}" alt="" class="avatar">
     {% else %}
-      <div class="avatar">{{ alumna.nombre|first }}{{ alumna.apellido|first }}</div>
+      <div class="avatar">{{ jugador.nombre|first }}{{ jugador.apellido|first }}</div>
     {% endif %}
     <div style="flex:1;min-width:200px;">
-      <h1 style="margin:0;">{{ alumna.nombre }} {{ alumna.apellido }}</h1>
+      <h1 style="margin:0;">{{ jugador.nombre }} {{ jugador.apellido }}</h1>
       <p class="subtitulo" style="margin:2px 0 8px;">
-        {{ alumna.edad }} años · DNI {{ alumna.dni }}
-        {% if alumna.es_menor %} · Menor de edad{% endif %}
+        {{ jugador.edad }} años · DNI {{ jugador.dni }}
+        {% if jugador.es_menor %} · Menor de edad{% endif %}
       </p>
-      <span class="semaforo {{ alumna.estado_medico }}">
+      <span class="semaforo {{ jugador.estado_medico }}">
         {% if ficha %}{{ ficha.estado_texto }}{% else %}Sin ficha médica{% endif %}
       </span>
-      {% if alumna.estado == 'baja' %}<span class="pastilla" style="background:#fbe9e9;color:#a52222;">De baja</span>{% endif %}
-      {% for i in alumna.inscripciones_vigentes %}
-        <span class="pastilla">{{ i.categoria.nombre }}</span>
+      {% if jugador.estado == 'baja' %}<span class="pastilla" style="background:#fbe9e9;color:#a52222;">De baja</span>{% endif %}
+      {% for i in jugador.inscripciones_vigentes %}
+        <span class="pastilla">
+          {{ i.categoria.nombre }}
+          {% if i.compite %}· compite{% else %}· solo entrena{% endif %}
+        </span>
       {% endfor %}
+      {% if temporada_actual %}
+        <span class="pastilla" style="background:rgba(255,255,255,.07);color:var(--texto-suave);">
+          Temporada {{ temporada_actual.anio }}
+        </span>
+      {% endif %}
     </div>
   </div>
 
   <div class="acciones" style="margin:16px 0 0;">
     {% if user.edita_padron %}
-      <a href="{% url 'padron:editar' alumna.pk %}" class="boton secundario chico">Editar datos</a>
+      <a href="{% url 'padron:editar' jugador.pk %}" class="boton secundario chico">Editar datos</a>
     {% endif %}
     {% if user.ve_datos_clinicos %}
-      <a href="{% url 'medico:cargar' alumna.pk %}" class="boton chico">
+      <a href="{% url 'medico:cargar' jugador.pk %}" class="boton chico">
         {% if ficha %}Renovar apto médico{% else %}Cargar ficha médica{% endif %}
       </a>
     {% endif %}
-    <a href="{% url 'medico:en_blanco' alumna.pk %}" class="boton secundario chico">Ficha en blanco (PDF)</a>
+    <a href="{% url 'medico:en_blanco' jugador.pk %}" class="boton secundario chico">Ficha en blanco (PDF)</a>
     {% if ficha and user.ve_datos_clinicos %}
-      <a href="{% url 'medico:pdf' alumna.pk %}" class="boton secundario chico">Ficha completa (PDF)</a>
+      <a href="{% url 'medico:pdf' jugador.pk %}" class="boton secundario chico">Ficha completa (PDF)</a>
     {% endif %}
   </div>
+</div>
+
+<div class="panel{% if not jugador.checklist_completo %} falta-algo{% endif %}">
+  <div class="encabezado-panel">
+    <h2>
+      <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+        <rect x="4" y="3.5" width="16" height="17" rx="2.5"/>
+        <path d="M8.5 9.2l1.6 1.6 3.2-3.4M8.5 15.2l1.6 1.6 3.2-3.4"/>
+      </svg>
+      Adulto responsable
+    </h2>
+    <div class="relleno"></div>
+    {% if user.edita_padron %}
+      <a href="{% url 'padron:editar' jugador.pk %}" class="ver-todo">
+        {% if jugador.checklist_completo %}Editar{% else %}Completar{% endif %}
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M4 12h15M13.5 6.5 20 12l-6.5 5.5"/>
+        </svg>
+      </a>
+    {% endif %}
+  </div>
+
+  {% if not jugador.checklist_completo %}
+    <div class="mensaje danger">
+      Es menor de edad y le falta el adulto responsable. Sin alguien a quien
+      llamar, no debería entrenar.
+    </div>
+  {% endif %}
+
+  <ul class="checklist">
+    {% for item in jugador.checklist %}
+      <li class="{{ item.estado }}">
+        <span class="marca-check" aria-hidden="true"></span>
+        <div class="que">
+          <span class="etiqueta-check">{{ item.etiqueta }}</span>
+          <b>{{ item.valor }}</b>
+        </div>
+        {% if item.wa %}
+          <a href="https://wa.me/{{ item.wa }}" target="_blank" rel="noopener"
+             class="boton chico secundario">WhatsApp</a>
+        {% endif %}
+      </li>
+    {% endfor %}
+  </ul>
 </div>
 
 <div class="fila">
   <div class="tarjeta">
     <h3>Datos</h3>
-    <div class="dato"><span class="etiqueta">Nacimiento</span>{{ alumna.fecha_nacimiento|date:"d/m/Y" }}</div>
-    <div class="dato"><span class="etiqueta">Teléfono</span>{{ alumna.telefono|default:"—" }}</div>
-    <div class="dato"><span class="etiqueta">Correo</span>{{ alumna.email|default:"—" }}</div>
-    <div class="dato"><span class="etiqueta">Domicilio</span>{{ alumna.direccion|default:"—" }}{% if alumna.localidad %}, {{ alumna.localidad }}{% endif %}</div>
-    <div class="dato"><span class="etiqueta">Alta en el club</span>{{ alumna.fecha_alta|date:"d/m/Y" }}</div>
+    <div class="dato"><span class="etiqueta">Nacimiento</span>{{ jugador.fecha_nacimiento|date:"d/m/Y" }}</div>
+    <div class="dato"><span class="etiqueta">Teléfono</span>{{ jugador.telefono|default:"—" }}</div>
+    <div class="dato"><span class="etiqueta">Correo</span>{{ jugador.email|default:"—" }}</div>
+    <div class="dato"><span class="etiqueta">Domicilio</span>{{ jugador.direccion|default:"—" }}{% if jugador.localidad %}, {{ jugador.localidad }}{% endif %}</div>
+    <div class="dato"><span class="etiqueta">Alta en el club</span>{{ jugador.fecha_alta|date:"d/m/Y" }}</div>
     <div class="dato">
       <span class="etiqueta">Autorizaciones</span>
-      Imagen: {% if alumna.autoriza_imagen %}sí{% else %}<strong>no</strong>{% endif %} ·
-      Viajes: {% if alumna.autoriza_viajar %}sí{% else %}<strong>no</strong>{% endif %} ·
-      Convivencia: {% if alumna.acepta_convivencia %}sí{% else %}<strong>no</strong>{% endif %}
+      Imagen: {% if jugador.autoriza_imagen %}sí{% else %}<strong>no</strong>{% endif %} ·
+      Viajes: {% if jugador.autoriza_viajar %}sí{% else %}<strong>no</strong>{% endif %} ·
+      Convivencia: {% if jugador.acepta_convivencia %}sí{% else %}<strong>no</strong>{% endif %}
     </div>
   </div>
 
   <div class="tarjeta">
     <h3>Tutores y contacto</h3>
-    {% for t in alumna.tutores.all %}
+    {% for t in jugador.tutores.all %}
       <div class="dato">
         <span class="etiqueta">{{ t.get_vinculo_display }}{% if t.es_contacto_principal %} · principal{% endif %}</span>
         {{ t.nombre }} {{ t.apellido }} — {{ t.telefono }}
@@ -69,7 +121,7 @@
       </div>
     {% empty %}
       <p style="font-size:13px;color:#6b7885;">
-        {% if alumna.es_menor %}Es menor de edad y no tiene tutor cargado. Cargá al menos uno.{% else %}Sin tutores cargados.{% endif %}
+        {% if jugador.es_menor %}Es menor de edad y no tiene tutor cargado. Cargá al menos uno.{% else %}Sin tutores cargados.{% endif %}
       </p>
     {% endfor %}
   </div>
@@ -98,7 +150,7 @@
   {% else %}
     <div class="vacio" style="padding:20px;">
       <p>No tiene ficha médica cargada. No puede competir.</p>
-      <a href="{% url 'medico:en_blanco' alumna.pk %}" class="boton secundario">Descargar ficha para el médico</a>
+      <a href="{% url 'medico:en_blanco' jugador.pk %}" class="boton secundario">Descargar ficha para el médico</a>
     </div>
   {% endif %}
 </div>
@@ -107,24 +159,38 @@
   <h3>Inscripciones</h3>
   <div class="tabla-scroll">
     <table class="tabla">
-      <thead><tr><th>Temporada</th><th>Categoría</th><th>Desde</th><th>Estado</th></tr></thead>
+      <thead>
+        <tr>
+          <th>Temporada</th><th>Categoría</th><th class="oculto-movil">Desde</th>
+          <th>Estado</th><th>Compite</th>
+        </tr>
+      </thead>
       <tbody>
         {% for i in inscripciones %}
           <tr>
             <td>{{ i.categoria.temporada.anio }}</td>
             <td>{{ i.categoria.nombre }}</td>
-            <td>{{ i.fecha_inscripcion|date:"d/m/Y" }}</td>
+            <td class="oculto-movil">{{ i.fecha_inscripcion|date:"d/m/Y" }}</td>
             <td>{% if i.activa %}<span class="semaforo vigente">Activa</span>{% else %}<span class="semaforo sin_ficha">Baja</span>{% endif %}</td>
+            <td>
+              {% if not i.compite %}
+                <span class="semaforo sin_ficha">Solo entrena</span>
+              {% elif i.habilitado_para_competir %}
+                <span class="semaforo vigente">Habilitado</span>
+              {% else %}
+                <span class="semaforo vencida">Anotado, sin apto</span>
+              {% endif %}
+            </td>
           </tr>
         {% empty %}
-          <tr><td colspan="4" style="color:#6b7885;">Sin inscripciones.</td></tr>
+          <tr><td colspan="5" style="color:var(--texto-suave);">Sin inscripciones.</td></tr>
         {% endfor %}
       </tbody>
     </table>
   </div>
 
   {% if user.edita_padron %}
-    <form method="post" action="{% url 'padron:inscribir' alumna.pk %}" style="margin-top:16px;">
+    <form method="post" action="{% url 'padron:inscribir' jugador.pk %}" style="margin-top:16px;">
       {% csrf_token %}
       <div class="fila">
         {% for campo in form_inscripcion %}
@@ -139,22 +205,110 @@
   {% endif %}
 </div>
 
+{% if user.ve_datos_economicos %}
+<div class="tarjeta">
+  <h3>Cuotas y pagos</h3>
+  <div class="acciones">
+    {% if deuda_vencida %}
+      <span class="ayuda">
+        El certificado de libre deuda se puede sacar cuando no deba nada vencido
+        (hoy debe $ {{ deuda_vencida|floatformat:0 }}).
+      </span>
+    {% else %}
+      <a href="{% url 'cuotas:libre_deuda' jugador.pk %}" target="_blank" rel="noopener"
+         class="boton chico secundario">Certificado de libre deuda (PDF)</a>
+    {% endif %}
+    {% if jugador.esta_activa %}
+      <a href="{% url 'cuotas:cobrar_varias' jugador.pk %}" class="boton chico">
+        {% if cuotas_impagas %}Cobrar varios meses{% else %}Pagar meses por adelantado{% endif %}
+      </a>
+    {% endif %}
+  </div>
+  {% if cuotas %}
+    <p class="subtitulo" style="margin:0 0 12px;">
+      {% if deuda_total %}
+        Debe <strong>$ {{ deuda_total|floatformat:0 }}</strong> en total.
+      {% else %}
+        Está al día.
+      {% endif %}
+    </p>
+    {% if deuda_total %}
+      <div class="acciones">
+        {% if whatsapp_deuda %}
+          <a href="{% url 'cuotas:recordar' jugador.pk %}" target="_blank" rel="noopener" class="boton chico secundario">Recordar por WhatsApp</a>
+        {% else %}
+          <a href="{% url 'padron:editar' jugador.pk %}" class="boton chico secundario">Cargar teléfono para recordarle</a>
+        {% endif %}
+        {% if ultimo_recordatorio %}
+          <span class="ayuda">Último aviso: hace {{ ultimo_recordatorio.enviado_en|timesince }}{% if ultimo_recordatorio.enviado_por %} ({{ ultimo_recordatorio.enviado_por }}){% endif %}</span>
+        {% endif %}
+      </div>
+    {% endif %}
+    <div class="tabla-scroll">
+      <table class="tabla">
+        <thead>
+          <tr>
+            <th>Mes</th><th class="oculto-movil">Categoría</th><th>Monto</th>
+            <th>Pagos</th><th>Saldo</th><th>Estado</th><th></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for c in cuotas %}
+            <tr>
+              <td>{{ c.periodo|date:"F Y"|capfirst }}</td>
+              <td class="oculto-movil">{{ c.inscripcion.categoria.nombre }}</td>
+              <td>$ {{ c.monto|floatformat:0 }}</td>
+              <td>
+                {% for p in c.pagos.all %}
+                  {% if p.anulado %}
+                    <div style="color:var(--texto-suave);"><s>{{ p.fecha|date:"d/m/Y" }} · $ {{ p.monto|floatformat:0 }}</s> <span class="ayuda" style="display:inline;">anulado</span></div>
+                  {% else %}
+                    <div>{{ p.fecha|date:"d/m/Y" }} · $ {{ p.monto|floatformat:0 }} <span class="ayuda" style="display:inline;">{{ p.get_medio_display }}</span>
+                      <a href="{% url 'cuotas:recibo' p.pk %}" target="_blank" rel="noopener" class="ayuda" style="display:inline;">· recibo</a></div>
+                  {% endif %}
+                {% empty %}
+                  <span style="color:var(--texto-suave);">—</span>
+                {% endfor %}
+              </td>
+              <td>{% if c.exenta %}—{% else %}$ {{ c.saldo|floatformat:0 }}{% endif %}</td>
+              <td>
+                <span class="semaforo {{ c.semaforo }}">{{ c.estado_texto }}</span>
+                {% if c.estado == 'vencida' %}<div class="ayuda">Venció el {{ c.vencimiento|date:"d/m" }}</div>{% endif %}
+              </td>
+              <td>
+                {% if not c.exenta and c.saldo > 0 %}
+                  <a href="{% url 'cuotas:pago' c.pk %}" class="boton chico">Cobrar</a>
+                {% else %}
+                  <a href="{% url 'cuotas:pago' c.pk %}" class="boton chico secundario">Ver</a>
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p style="font-size:13px;color:var(--texto-suave);">Todavía no tiene cuotas emitidas.</p>
+  {% endif %}
+</div>
+{% endif %}
+
 {% if user.edita_padron %}
 <div class="tarjeta">
   <h3>Situación</h3>
-  {% if alumna.estado == 'activo' %}
-    <form method="post" action="{% url 'padron:baja' alumna.pk %}">
+  {% if jugador.estado == 'activo' %}
+    <form method="post" action="{% url 'padron:baja' jugador.pk %}">
       {% csrf_token %}
       <div class="campo">
         <label for="motivo_baja">Motivo de la baja</label>
         <input type="text" name="motivo_baja" id="motivo_baja" placeholder="Se mudó, dejó la actividad...">
-        <div class="ayuda">La alumna no se borra: queda de baja y se conserva todo su historial.</div>
+        <div class="ayuda">No se borra: queda de baja y se conserva todo su historial.</div>
       </div>
       <button type="submit" class="boton peligro chico">Dar de baja</button>
     </form>
   {% else %}
-    <p style="font-size:14px;">De baja desde el {{ alumna.fecha_baja|date:"d/m/Y" }}. {{ alumna.motivo_baja }}</p>
-    <form method="post" action="{% url 'padron:reactivar' alumna.pk %}">
+    <p style="font-size:14px;">De baja desde el {{ jugador.fecha_baja|date:"d/m/Y" }}. {{ jugador.motivo_baja }}</p>
+    <form method="post" action="{% url 'padron:reactivar' jugador.pk %}">
       {% csrf_token %}
       <button type="submit" class="boton chico">Reactivar</button>
     </form>
