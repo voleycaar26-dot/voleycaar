@@ -31,6 +31,7 @@
       Obligatorio si es menor de edad. El teléfono se usa para los avisos por WhatsApp.
     </p>
     {{ formset_tutores.management_form }}
+    {% for e in formset_tutores.non_form_errors %}<div class="mensaje error">{{ e }}</div>{% endfor %}
     {% for f in formset_tutores %}
       <div style="border-top:1px solid var(--borde);padding-top:12px;margin-top:12px;">
         {{ f.id }}
@@ -43,11 +44,13 @@
                 <div class="campo">
                   <label for="{{ campo.id_for_label }}">{{ campo.label }}</label>
                   {{ campo }}
+                  {% for e in campo.errors %}<div class="error">{{ e }}</div>{% endfor %}
                 </div>
               {% endif %}
             {% endif %}
           {% endfor %}
         </div>
+        {% for e in f.non_field_errors %}<div class="mensaje error">{{ e }}</div>{% endfor %}
         {% if f.instance.pk %}
           <div class="campo-check">{{ f.DELETE }} <label>Eliminar este tutor</label></div>
         {% endif %}

@@ -127,3 +127,47 @@ def ficha_en_blanco(request, alumno_pk):
         return ficha_medica_pdf(jugador, ficha=None, en_blanco=True)
     except WeasyPrintNoDisponible as exc:
         return HttpResponse(f"<h3>No se pudo generar el PDF</h3><p>{exc}</p>", status=503)
+
+
+@login_required
+def ver_certificado(request, ficha_pk):
+    """
+    El certificado escaneado, entregado por la app: nunca hay un link
+    público al archivo. Solo lo ve la subcomisión.
+    """
+    ficha = get_object_or_404(FichaMedica.objects.select_related("alumno"), pk=ficha_pk)
+    if not request.user.ve_datos_clinicos:
+        messages.error(request, "El certificado médico lo ve solo la subcomisión.")
+        return redirect(ficha.alumno.get_absolute_url())
+    if not ficha.archivo_original:
+        messages.error(request, "Esta ficha no tiene el certificado escaneado.")
+        return redirect(ficha.alumno.get_absolute_url())
+    return _entregar_archivo(ficha.archivo_original, f"certificado-{ficha.alumno.apellido}-{ficha.alumno.nombre}")
+
+
+def _entregar_archivo(campo, nombre_base):
+    import mimetypes
+    import os
+
+    try:
+        campo.open("rb")
+        contenido = campo.read()
+    except (FileNotFoundError, OSError):
+        return HttpResponse("<h3>No se encontró el archivo.</h3>", status=404)
+    finally:
+        try:
+            campo.close()
+        except Exception:
+            pass
+
+    tipo = mimetypes.guess_type(campo.name)[0]
+    if not tipo:
+        # Cloudinary guarda sin extensión: se adivina por los primeros bytes.
+        tipo = "application/pdf" if contenido[:4] == b"%PDF" else "image/jpeg"
+    extension = os.path.splitext(campo.name)[1] or mimetypes.guess_extension(tipo) or ""
+    respuesta = HttpResponse(contenido, content_type=tipo)
+    respuesta["Content-Disposition"] = f'inline; filename="{nombre_base.lower().replace(" ", "-")}{extension}"'
+    # Que el navegador no lo guarde en caché ni lo indexe nadie.
+    respuesta["Cache-Control"] = "private, no-store"
+    respuesta["X-Robots-Tag"] = "noindex"
+    return respuesta

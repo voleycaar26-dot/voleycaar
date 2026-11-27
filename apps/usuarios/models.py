@@ -72,7 +72,11 @@ class Usuario(AbstractUser):
 
     @property
     def es_profesor(self):
-        return self.rol == Rol.PROFESOR
+        # Un superusuario creado con `createsuperuser` queda con el rol por
+        # defecto (profesor), y la app lo trataba a la vez como subcomisión y
+        # como profe: no veía a los jugadores sin categoría. Superusuario es
+        # siempre subcomisión.
+        return self.rol == Rol.PROFESOR and not self.is_superuser
 
     @property
     def ve_datos_economicos(self):

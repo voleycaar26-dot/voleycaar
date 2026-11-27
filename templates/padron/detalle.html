@@ -134,6 +134,12 @@
     <div class="dato"><span class="etiqueta">Emitido</span>{{ ficha.fecha_emision|date:"d/m/Y" }}</div>
     <div class="dato"><span class="etiqueta">Vence</span>{{ ficha.fecha_vencimiento|date:"d/m/Y" }}</div>
     <div class="dato"><span class="etiqueta">Profesional</span>{{ ficha.profesional|default:"—" }} {% if ficha.matricula %}(Mat. {{ ficha.matricula }}){% endif %}</div>
+    {% if ficha.archivo_original and user.ve_datos_clinicos %}
+      <div class="dato">
+        <span class="etiqueta">Certificado</span>
+        <a href="{% url 'medico:certificado' ficha.pk %}" target="_blank" rel="noopener" class="boton chico secundario">Ver certificado escaneado</a>
+      </div>
+    {% endif %}
 
     {% if user.ve_datos_clinicos %}
       <div class="dato"><span class="etiqueta">Obra social</span>{{ ficha.obra_social|default:"—" }} {{ ficha.nro_afiliado }}</div>

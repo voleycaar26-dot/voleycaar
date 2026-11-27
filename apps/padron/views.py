@@ -3,11 +3,13 @@ import csv
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.mixins import LoginRequiredMixin
+from django.db import transaction
 from django.db.models import Q
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse, reverse_lazy
 from django.utils import timezone
+from django.views.decorators.http import require_POST
 from django.views.generic import CreateView, DetailView, ListView, UpdateView
 
 from apps.core.models import Categoria, Temporada
@@ -156,10 +158,14 @@ class AlumnoCreateView(SoloSubcomisionMixin, CreateView):
         return ctx
 
     def form_valid(self, form):
-        contexto = self.get_context_data()
-        formset = contexto["formset_tutores"]
-        self.object = form.save()
-        if formset.is_valid():
+        # Antes se guardaba el jugador aunque el tutor tuviera un error, y el
+        # tutor se perdía sin aviso. Ahora, si algo falla, no se guarda nada y
+        # se muestra qué corregir.
+        formset = TutorFormSet(self.request.POST)
+        if not formset.is_valid():
+            return _con_errores_de_tutores(self, form, formset)
+        with transaction.atomic():
+            self.object = form.save()
             formset.instance = self.object
             formset.save()
         messages.success(self.request, f"{self.object} quedó cargado en el padrón.")
@@ -182,13 +188,21 @@ class AlumnoUpdateView(SoloSubcomisionMixin, UpdateView):
         return ctx
 
     def form_valid(self, form):
-        contexto = self.get_context_data()
-        formset = contexto["formset_tutores"]
-        self.object = form.save()
-        if formset.is_valid():
+        formset = TutorFormSet(self.request.POST, instance=self.object)
+        if not formset.is_valid():
+            return _con_errores_de_tutores(self, form, formset)
+        with transaction.atomic():
+            self.object = form.save()
             formset.save()
         messages.success(self.request, "Datos actualizados.")
         return redirect(self.object.get_absolute_url())
+
+
+def _con_errores_de_tutores(vista, form, formset):
+    messages.error(vista.request, "Revisá los datos del tutor: no se guardó nada todavía.")
+    contexto = vista.get_context_data(form=form)
+    contexto["formset_tutores"] = formset
+    return vista.render_to_response(contexto)
 
 
 @login_required
@@ -237,6 +251,7 @@ def dar_de_baja(request, pk):
 
 
 @login_required
+@require_POST
 def reactivar(request, pk):
     jugador = get_object_or_404(Alumno, pk=pk)
     if not request.user.edita_padron:

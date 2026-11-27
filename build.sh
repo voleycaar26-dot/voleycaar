@@ -10,3 +10,7 @@ python manage.py migrate
 # categorías, usuario admin) corre acá. Es idempotente: en los deploys
 # siguientes no vuelve a crear nada.
 python manage.py arrancar
+
+# Los certificados médicos subidos antes de que fueran privados se pasan a
+# privados. Con los que ya lo son no hace nada.
+python manage.py privatizar_archivos

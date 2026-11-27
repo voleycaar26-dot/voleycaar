@@ -243,15 +243,18 @@ def partido_nuevo(request, pk):
     if request.method == "POST":
         rival = request.POST.get("rival", "").strip()
         fecha = parse_date(request.POST.get("fecha", "") or "")
+        condicion = request.POST.get("condicion", Partido.Condicion.LOCAL)
         if not rival or not fecha:
             messages.error(request, "Faltan el rival o la fecha.")
+        elif condicion not in Partido.Condicion.values:
+            messages.error(request, "La condición del partido no es válida.")
         else:
             partido = Partido.objects.create(
                 equipo=equipo,
                 rival=rival[:90],
                 fecha=fecha,
                 hora=parse_time(request.POST.get("hora", "") or "") or None,
-                condicion=request.POST.get("condicion", Partido.Condicion.LOCAL),
+                condicion=condicion,
                 lugar=request.POST.get("lugar", "").strip()[:90],
                 observaciones=request.POST.get("observaciones", "").strip()[:200],
             )

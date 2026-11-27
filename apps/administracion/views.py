@@ -14,6 +14,7 @@ from decimal import Decimal, InvalidOperation
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.db.models import Sum
+from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.utils.dateparse import parse_date
@@ -280,3 +281,21 @@ def borrar(request, pk):
         obj.delete()
         messages.success(request, "Movimiento borrado.")
     return redirect("administracion:caja")
+
+
+@login_required
+def copia_seguridad(request):
+    """
+    Descarga un archivo con todos los datos. Solo la subcomisión: adentro hay
+    datos de salud de menores, DNI y teléfonos, igual que en el padrón.
+    """
+    if not request.user.es_subcomision:
+        messages.error(request, "La copia de seguridad la baja solo la subcomisión.")
+        return redirect("core:tablero")
+
+    from .copia import generar
+
+    hoy = timezone.localdate()
+    respuesta = HttpResponse(generar(), content_type="application/json; charset=utf-8")
+    respuesta["Content-Disposition"] = f'attachment; filename="copia-caar-voley-{hoy:%Y-%m-%d}.json"'
+    return respuesta

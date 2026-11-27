@@ -8,6 +8,16 @@
   Los cobros de cuotas entran solos desde <a href="{% url 'cuotas:lista' %}">Cobranza</a>.
 </p>
 
+{% if user.es_subcomision %}
+<div class="mensaje info" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;">
+  <span style="flex:1;min-width:240px;">
+    <strong>Copia de seguridad.</strong> Bajá una por mes y guardala en un lugar seguro: trae todos
+    los datos (padrón, fichas médicas, cuotas, caja), así que no la compartas.
+  </span>
+  <a href="{% url 'administracion:copia' %}" class="boton chico">Descargar copia de seguridad</a>
+</div>
+{% endif %}
+
 <form method="get" class="filtros">
   <div class="campo">
     <label for="anio">Año</label>

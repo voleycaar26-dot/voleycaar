@@ -22,6 +22,7 @@ primer día.
 from datetime import timedelta
 
 from django.conf import settings
+from apps.core.almacenamiento import privado
 from django.db import models
 from django.utils import timezone
 
@@ -86,6 +87,7 @@ class FichaMedica(models.Model):
     archivo_original = models.FileField(
         "certificado escaneado",
         upload_to="fichas_medicas/",
+        storage=privado,
         blank=True,
         null=True,
         help_text="Foto o PDF del certificado firmado por el profesional.",

@@ -510,3 +510,65 @@ class SorteoMensual(TestCase):
         h = self.client.get("/cuotas/sorteos/?periodo=2026-08").content.decode()
         self.assertIn("Prueba0", h)
         self.assertIn("Debe un mes anterior", h)
+
+
+@override_settings(ALLOWED_HOSTS=["*"])
+class CertificadosPrivados(TestCase):
+    def setUp(self):
+        from django.core.files.uploadedfile import SimpleUploadedFile
+
+        from apps.medico.models import FichaMedica
+
+        _, _, alumnos = crear_datos()
+        self.jugador = alumnos[0]
+        self.ficha = FichaMedica.objects.create(
+            alumno=self.jugador, fecha_emision=date(2026, 3, 1), fecha_vencimiento=date(2027, 3, 1),
+            archivo_original=SimpleUploadedFile("certificado.pdf", b"%PDF-1.4 certificado de prueba"),
+        )
+        self.addCleanup(self.ficha.archivo_original.delete, save=False)
+
+    def test_no_se_guarda_en_media_ni_tiene_link(self):
+        from pathlib import Path
+
+        from django.conf import settings
+
+        self.assertFalse((Path(settings.MEDIA_ROOT) / self.ficha.archivo_original.name).exists())
+        with self.assertRaises(NotImplementedError):
+            self.ficha.archivo_original.url
+
+    def test_solo_la_subcomision_lo_ve(self):
+        url = f"/medico/certificado/{self.ficha.pk}/"
+        self.assertIn("/entrar/", self.client.get(url)["Location"])
+
+        profe = get_user_model().objects.create_user("profe", "", "x", rol="profesor")
+        self.client.force_login(profe)
+        self.assertEqual(self.client.get(url).status_code, 302)
+
+        self.client.force_login(get_user_model().objects.create_superuser("jefa", "", "x"))
+        r = self.client.get(url)
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(r["Content-Type"], "application/pdf")
+        self.assertEqual(r.content, b"%PDF-1.4 certificado de prueba")
+        self.assertIn("no-store", r["Cache-Control"])
+
+    def test_en_cloudinary_se_sube_privado(self):
+        import os
+        from unittest import mock
+
+        from apps.core import almacenamiento
+
+        import cloudinary
+
+        self.addCleanup(cloudinary.reset_config)
+        cloudinary.config(cloud_name="demo", api_key="k", api_secret="s")
+        with mock.patch.dict(os.environ, {"CLOUDINARY_URL": "cloudinary://k:s@demo"}):
+            almacenamiento._clase_cloudinary = None
+            storage = almacenamiento._cloudinary_privado()()
+            with mock.patch("cloudinary.uploader.upload", return_value={"public_id": "x"}) as subir:
+                storage._upload("fichas_medicas/c.pdf", b"...")
+            self.assertEqual(subir.call_args.kwargs["type"], "authenticated")
+            url = storage._get_url("fichas_medicas/c")
+            self.assertTrue(url.startswith("https://"), url)
+            self.assertIn("/authenticated/s--", url, "Firmada y privada")
+            with self.assertRaises(NotImplementedError):
+                storage.url("fichas_medicas/c")

@@ -122,7 +122,7 @@ def tomar(request, categoria_pk):
         messages.success(
             request,
             f"Asistencia de {categoria.nombre} guardada — {guardadas} "
-            f"jugador{'s' if guardadas != 1 else ''} el {fecha:%d/%m/%Y}.",
+            f"jugador{'es' if guardadas != 1 else ''} el {fecha:%d/%m/%Y}.",
         )
         return redirect(f"{request.path}?fecha={fecha:%Y-%m-%d}")
 

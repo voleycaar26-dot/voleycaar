@@ -506,3 +506,24 @@ python manage.py migrate
 Exportar el padrón a Excel: **Padrón → Exportar**. La subcomisión se renueva
 cada dos años y la próxima gente va a querer sacar sus planillas sin depender
 de nadie.
+
+### Copia de seguridad
+
+**Administración → Descargar copia de seguridad** (solo la subcomisión) baja un
+archivo `copia-caar-voley-AAAA-MM-DD.json` con todos los datos: padrón,
+tutores, fichas médicas, inscripciones, asistencia, cuotas, pagos, sorteos,
+caja y usuarios. Conviene bajar una por mes y guardarla fuera de la
+computadora de una sola persona. Adentro hay datos de salud de menores: no se
+comparte.
+
+Para reconstruir todo en una base nueva (por ejemplo, si se perdió la de
+Render):
+
+```bash
+python manage.py migrate
+python manage.py loaddata copia-caar-voley-AAAA-MM-DD.json
+```
+
+Los usuarios vuelven con sus mismas contraseñas. No vienen en la copia: los
+archivos subidos (fotos y certificados, que están en Cloudinary) ni las claves
+de Google, que se vuelven a cargar en las variables de entorno.
