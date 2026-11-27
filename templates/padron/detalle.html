@@ -129,6 +129,12 @@
 
 <div class="tarjeta">
   <h3>Apto médico</h3>
+  {% if apto_pendiente and user.ve_datos_clinicos %}
+    <div class="mensaje warning" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+      <span style="flex:1;">El jugador mandó un certificado desde el portal el {{ apto_pendiente.subido_en|date:"d/m/Y" }}.</span>
+      <a href="{% url 'medico:cargar' jugador.pk %}?apto={{ apto_pendiente.pk }}" class="boton chico">Revisar</a>
+    </div>
+  {% endif %}
   {% if ficha %}
     <div class="dato"><span class="etiqueta">Estado</span><span class="semaforo {{ ficha.estado }}">{{ ficha.estado_texto }}</span></div>
     <div class="dato"><span class="etiqueta">Emitido</span>{{ ficha.fecha_emision|date:"d/m/Y" }}</div>
@@ -295,6 +301,31 @@
     </div>
   {% else %}
     <p style="font-size:13px;color:var(--texto-suave);">Todavía no tiene cuotas emitidas.</p>
+  {% endif %}
+</div>
+{% endif %}
+
+{% if user.es_subcomision %}
+<div class="tarjeta">
+  <h3>Portal del jugador</h3>
+  <a href="{% url 'portal:vista_previa' jugador.pk %}" class="boton chico secundario" style="margin-bottom:10px;">Ver su portal</a>
+  {% if cuenta_portal %}
+    <p>
+      Tiene cuenta desde el {{ cuenta_portal.date_joined|date:"d/m/Y" }}
+      {% if cuenta_portal.last_login %}· último ingreso {{ cuenta_portal.last_login|date:"d/m/Y H:i" }}{% endif %}.
+      Entra con el DNI {{ cuenta_portal.username }}.
+    </p>
+    <form method="post" action="{% url 'portal:desvincular' jugador.pk %}"
+          onsubmit="return confirm('Se da de baja la cuenta del portal. El jugador puede volver a registrarse. ¿Seguir?');">
+      {% csrf_token %}
+      <button type="submit" class="boton chico peligro">Dar de baja la cuenta</button>
+    </form>
+    <p class="ayuda">Usalo si la cuenta la creó otra persona, o si el jugador perdió la contraseña: después se registra de nuevo.</p>
+  {% else %}
+    <p class="ayuda" style="margin:0;">
+      Todavía no tiene cuenta. Se registra en <strong>{{ request.get_host }}/portal/crear-cuenta/</strong>
+      con su DNI y su fecha de nacimiento.
+    </p>
   {% endif %}
 </div>
 {% endif %}

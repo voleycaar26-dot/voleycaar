@@ -1156,3 +1156,34 @@ details.anular[open] form input { flex: 1 1 200px; padding: 8px 10px; font-size:
 }
 .numero-sorteo.grande { font-size: 26px; padding: 8px 16px; }
 .numeros-sorteo { font-variant-numeric: tabular-nums; font-size: 13px; color: var(--texto-suave); word-spacing: 6px; margin: 8px 0 4px; }
+
+/* --- Portal de jugadores ----------------------------------------------- */
+body.portal { min-height: 100vh; }
+.portal-cabecera {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 12px 18px; border-bottom: 1px solid var(--borde);
+}
+.portal-marca { display: flex; align-items: center; gap: 10px; color: var(--texto); text-decoration: none; font-weight: 800; letter-spacing: .5px; }
+.portal-marca img { width: 34px; height: 34px; }
+.portal-marca b { color: var(--celeste); }
+.portal-contenido { max-width: 720px; margin: 0 auto; padding: 20px 16px 48px; }
+.portal-contenido h1 { margin-bottom: 4px; }
+.portal-resumen { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); margin: 16px 0; }
+.chances-hoy { font-size: 15px; }
+.chances-hoy b { color: var(--celeste); font-size: 20px; }
+
+/* --- Avisos (campanita) ------------------------------------------------- */
+.aviso {
+  display: flex; gap: 14px; align-items: center; flex-wrap: wrap;
+  padding: 14px 16px; margin-bottom: 10px; border-radius: var(--radio);
+  border: 1px solid var(--borde); border-left: 4px solid var(--celeste);
+  background: rgba(255, 255, 255, .03);
+}
+.aviso.urgente { border-left-color: #e05252; }
+.aviso.atencion { border-left-color: #f07e26; }
+.aviso .que { flex: 1 1 260px; }
+.aviso .ayuda { margin-top: 3px; }
+.fila-pendiente { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.fila-pendiente .que { flex: 1 1 200px; }
+.fila-pendiente .que .ayuda { display: block; margin: 2px 0 0; }
+.fila-pendiente form { margin: 0; }

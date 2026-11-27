@@ -89,6 +89,13 @@ class TableroView(LoginRequiredMixin, TemplateView):
                 "puede_recordar": usuario.es_subcomision or usuario.es_profesor,
             }
         )
+        # Lo que cargan los jugadores desde el portal y espera a alguien.
+        from .avisos import aptos_pendientes, pagos_sin_revisar
+
+        if usuario.es_subcomision:
+            ctx["aptos_enviados"] = list(aptos_pendientes())
+        if usuario.ve_datos_economicos:
+            ctx["pagos_portal"] = list(pagos_sin_revisar())
         return ctx
 
 
@@ -275,3 +282,16 @@ class VencimientoUpdateView(SoloSubcomisionMixin, UpdateView):
     ]
     success_url = reverse_lazy("core:vencimientos")
     extra_context = {"titulo": "Editar vencimiento"}
+
+
+class AvisosView(LoginRequiredMixin, TemplateView):
+    """Todo lo que hay que resolver, con un botón para ir a cada cosa."""
+
+    template_name = "core/avisos.html"
+
+    def get_context_data(self, **kwargs):
+        from .avisos import avisos
+
+        ctx = super().get_context_data(**kwargs)
+        ctx["avisos"] = avisos(self.request.user)
+        return ctx

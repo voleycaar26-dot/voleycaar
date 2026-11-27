@@ -91,6 +91,7 @@ LOCAL_APPS = [
     "apps.cuotas",
     "apps.reportes",
     "apps.administracion",
+    "apps.portal",
 ]
 
 INSTALLED_APPS = DJANGO_APPS + THIRD_PARTY_APPS + LOCAL_APPS
@@ -106,6 +107,7 @@ MIDDLEWARE = [
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     "allauth.account.middleware.AccountMiddleware",
     "apps.core.middleware.TemporadaActivaMiddleware",
+    "apps.portal.middleware.SoloPortalMiddleware",
 ]
 
 ROOT_URLCONF = "config.urls"
@@ -178,6 +180,30 @@ SOCIALACCOUNT_AUTO_SIGNUP = False
 ACCOUNT_LOGIN_METHODS = {"username", "email"}
 ACCOUNT_SIGNUP_FIELDS = ["email*", "username*", "password1*", "password2*"]
 ACCOUNT_EMAIL_VERIFICATION = "none"
+
+# ---------------------------------------------------------------------------
+# Correo (para recuperar la contraseña)
+# ---------------------------------------------------------------------------
+# Se configura con variables de entorno en Render. Sin EMAIL_HOST, los mails
+# no salen: en la compu se muestran en la terminal, y en Render la pantalla de
+# recuperación avisa que hay que pedirle a la subcomisión.
+EMAIL_HOST = os.getenv("EMAIL_HOST", "")
+EMAIL_PORT = int(os.getenv("EMAIL_PORT", "587"))
+EMAIL_HOST_USER = os.getenv("EMAIL_HOST_USER", "")
+EMAIL_HOST_PASSWORD = os.getenv("EMAIL_HOST_PASSWORD", "")
+EMAIL_USE_TLS = os.getenv("EMAIL_USE_TLS", "True").lower() == "true"
+EMAIL_TIMEOUT = 15
+CORREO_CONFIGURADO = bool(EMAIL_HOST)
+EMAIL_BACKEND = (
+    "django.core.mail.backends.smtp.EmailBackend"
+    if CORREO_CONFIGURADO
+    else "django.core.mail.backends.console.EmailBackend"
+)
+DEFAULT_FROM_EMAIL = os.getenv(
+    "DEFAULT_FROM_EMAIL", f"CAAR Vóley <{EMAIL_HOST_USER or 'no-responder@localhost'}>"
+)
+# El link para elegir contraseña nueva vale 2 horas.
+PASSWORD_RESET_TIMEOUT = 2 * 60 * 60
 ACCOUNT_SESSION_REMEMBER = True
 ACCOUNT_LOGOUT_ON_GET = False
 

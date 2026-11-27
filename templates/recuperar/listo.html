@@ -1,0 +1,10 @@
+{% extends "portal/base.html" %}
+{% block titulo %}Contraseña cambiada{% endblock %}
+
+{% block contenido %}
+<h1>¡Listo!</h1>
+<div class="tarjeta">
+  <p>Tu contraseña quedó cambiada. Ya podés entrar con la nueva.</p>
+  <a href="{% url 'usuarios:entrar' %}" class="boton">Entrar</a>
+</div>
+{% endblock %}

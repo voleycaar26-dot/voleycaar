@@ -115,6 +115,14 @@ class AlumnoDetailView(LoginRequiredMixin, DetailView):
             "categoria", "categoria__temporada"
         ).order_by("-categoria__temporada__anio")
         ctx["form_inscripcion"] = InscripcionForm()
+        if self.request.user.es_subcomision:
+            from apps.medico.models import AptoEnviado
+            from apps.usuarios.models import Usuario
+
+            ctx["cuenta_portal"] = Usuario.objects.filter(jugador=jugador).first()
+            ctx["apto_pendiente"] = jugador.aptos_enviados.filter(
+                estado=AptoEnviado.Estado.PENDIENTE
+            ).first()
 
         # Lo económico no lo ve el profesor: ni se consulta.
         if self.request.user.ve_datos_economicos:

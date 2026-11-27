@@ -106,7 +106,21 @@
         <tr id="pago-{{ p.pk }}"{% if p.anulado %} class="anulado"{% endif %}>
           <td>{{ p.fecha|date:"d/m/Y" }}</td>
           <td>{% if p.anulado %}<s>$ {{ p.monto|floatformat:0 }}</s>{% else %}$ {{ p.monto|floatformat:0 }}{% endif %}</td>
-          <td>{{ p.get_medio_display }}</td>
+          <td>
+            {{ p.get_medio_display }}
+            {% if p.origen == 'portal' %}
+              <div><span class="semaforo por_vencer">Cargado por el jugador</span></div>
+              {% if p.archivo %}<a href="{% url 'cuotas:comprobante' p.pk %}" target="_blank" rel="noopener" class="ayuda">Ver comprobante</a>{% endif %}
+              {% if p.revisado_en %}
+                <div class="ayuda">Revisado el {{ p.revisado_en|date:"d/m" }}{% if p.revisado_por %} por {{ p.revisado_por }}{% endif %}</div>
+              {% elif not p.anulado %}
+                <form method="post" action="{% url 'cuotas:revisar_pago' p.pk %}" style="margin-top:4px;">
+                  {% csrf_token %}
+                  <button type="submit" class="boton chico">Marcar como revisado</button>
+                </form>
+              {% endif %}
+            {% endif %}
+          </td>
           <td class="oculto-movil">{{ p.comprobante|default:"—" }}</td>
           <td class="oculto-movil">{{ p.registrado_por|default:"—" }}</td>
           <td>

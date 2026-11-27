@@ -31,19 +31,9 @@ def recibo_listo(request, pk):
     )
 
 
-@login_required
-def recibo(request, pk):
-    """El recibo en PDF, para mandarle a la familia o imprimir."""
-    if not request.user.ve_datos_economicos:
-        return _sin_permiso(request)
-    pago = get_object_or_404(
-        Pago.objects.select_related("cuota__inscripcion__alumno", "registrado_por"), pk=pk
-    )
+def pdf_recibo(pago):
+    """El PDF del recibo de `pago` (y los de su mismo lote). Lo usa también el portal."""
     pagos = list(pago.del_mismo_recibo())
-    if any(p.anulado for p in pagos):
-        messages.error(request, "Ese pago está anulado: no se puede emitir el recibo.")
-        return redirect("cuotas:pago", pk=pago.cuota_id)
-
     jugador = pago.cuota.jugador
     numero = min(p.pk for p in pagos)
     contexto = {
@@ -66,6 +56,50 @@ def recibo(request, pk):
         return HttpResponse(f"<h3>No se pudo generar el PDF</h3><p>{exc}</p>", status=503)
 
 
+def cuotas_vencidas(jugador):
+    return list(Cuota.objects.vencidas().filter(inscripcion__alumno=jugador))
+
+
+def pdf_libre_deuda(jugador, emitido_por):
+    """El PDF del libre deuda. Quien llama ya chequeó que no deba nada vencido."""
+    hoy = timezone.localdate()
+    cuotas = Cuota.objects.con_saldo().filter(inscripcion__alumno=jugador)
+    ultima_paga = (
+        cuotas.filter(Q(exenta=True) | Q(_saldo__lte=0)).order_by("-periodo").first()
+    )
+    por_vencer = list(cuotas.filter(exenta=False, _saldo__gt=0).order_by("periodo"))
+    contexto = {
+        "jugador": jugador,
+        "tutor": jugador.tutor_principal,
+        "categorias": jugador.categorias_texto(),
+        "ultima_paga": ultima_paga,
+        "por_vencer": por_vencer,
+        "sin_cuotas": not cuotas.exists(),
+        "emitido_por": emitido_por,
+        "CLUB": settings.CLUB,
+        "hoy": hoy,
+    }
+    nombre = f"libre-deuda-{jugador.apellido}-{jugador.nombre}-{hoy:%Y-%m-%d}.pdf"
+    try:
+        return render_pdf("cuotas/pdf_libre_deuda.html", contexto, nombre.lower().replace(" ", "-"))
+    except WeasyPrintNoDisponible as exc:
+        return HttpResponse(f"<h3>No se pudo generar el PDF</h3><p>{exc}</p>", status=503)
+
+
+@login_required
+def recibo(request, pk):
+    """El recibo en PDF, para mandarle a la familia o imprimir."""
+    if not request.user.ve_datos_economicos:
+        return _sin_permiso(request)
+    pago = get_object_or_404(
+        Pago.objects.select_related("cuota__inscripcion__alumno", "registrado_por"), pk=pk
+    )
+    if any(p.anulado for p in pago.del_mismo_recibo()):
+        messages.error(request, "Ese pago está anulado: no se puede emitir el recibo.")
+        return redirect("cuotas:pago", pk=pago.cuota_id)
+    return pdf_recibo(pago)
+
+
 @login_required
 def libre_deuda(request, alumno_pk):
     """
@@ -79,8 +113,7 @@ def libre_deuda(request, alumno_pk):
         return _sin_permiso(request)
     jugador = get_object_or_404(Alumno, pk=alumno_pk)
 
-    hoy = timezone.localdate()
-    vencidas = list(Cuota.objects.vencidas().filter(inscripcion__alumno=jugador))
+    vencidas = cuotas_vencidas(jugador)
     if vencidas:
         deuda = sum(c.saldo for c in vencidas)
         messages.error(
@@ -90,26 +123,19 @@ def libre_deuda(request, alumno_pk):
             f"{'s' if len(vencidas) != 1 else ''}.",
         )
         return redirect(jugador.get_absolute_url())
+    return pdf_libre_deuda(jugador, request.user)
 
-    cuotas = Cuota.objects.con_saldo().filter(inscripcion__alumno=jugador)
-    ultima_paga = (
-        cuotas.filter(Q(exenta=True) | Q(_saldo__lte=0)).order_by("-periodo").first()
-    )
-    por_vencer = list(cuotas.filter(exenta=False, _saldo__gt=0).order_by("periodo"))
 
-    contexto = {
-        "jugador": jugador,
-        "tutor": jugador.tutor_principal,
-        "categorias": jugador.categorias_texto(),
-        "ultima_paga": ultima_paga,
-        "por_vencer": por_vencer,
-        "sin_cuotas": not cuotas.exists(),
-        "emitido_por": request.user,
-        "CLUB": settings.CLUB,
-        "hoy": hoy,
-    }
-    nombre = f"libre-deuda-{jugador.apellido}-{jugador.nombre}-{hoy:%Y-%m-%d}.pdf"
-    try:
-        return render_pdf("cuotas/pdf_libre_deuda.html", contexto, nombre.lower().replace(" ", "-"))
-    except WeasyPrintNoDisponible as exc:
-        return HttpResponse(f"<h3>No se pudo generar el PDF</h3><p>{exc}</p>", status=503)
+@login_required
+def comprobante(request, pk):
+    """El comprobante que subió el jugador con su pago. Lo ve tesorería."""
+    if not request.user.ve_datos_economicos:
+        return _sin_permiso(request)
+    from apps.medico.views import _entregar_archivo
+
+    pago = get_object_or_404(Pago.objects.select_related("cuota__inscripcion__alumno"), pk=pk)
+    if not pago.archivo:
+        messages.error(request, "Ese pago no tiene comprobante adjunto.")
+        return redirect("cuotas:pago", pk=pago.cuota_id)
+    j = pago.cuota.jugador
+    return _entregar_archivo(pago.archivo, f"comprobante-{pago.pk}-{j.apellido}-{j.nombre}")

@@ -44,7 +44,8 @@ def sorteos(request):
     )
     contexto = {
         "hechos": hechos,
-        "pendientes": pendientes,
+        # No "pendientes": ese nombre es el número de la campanita.
+        "meses_pendientes": pendientes,
         "periodo": periodo,
         "anios": sorted({s.periodo.year for s in hechos}, reverse=True),
     }

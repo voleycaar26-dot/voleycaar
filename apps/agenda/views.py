@@ -265,7 +265,8 @@ def recordatorios(request):
         request,
         "agenda/recordatorios.html",
         {
-            "pendientes": Recordatorio.objects.filter(hecho=False),
+            # No "pendientes": ese nombre es el número de la campanita.
+            "recordatorios_pendientes": Recordatorio.objects.filter(hecho=False),
             "hechos": Recordatorio.objects.filter(hecho=True)[:40],
             "puede_editar": _puede_recordar(request.user),
         },

@@ -22,6 +22,7 @@ class Rol(models.TextChoices):
     SUBCOMISION = "subcomision", "Subcomisión"
     TESORERIA = "tesoreria", "Tesorería"
     PROFESOR = "profesor", "Profesor/a"
+    JUGADOR = "jugador", "Jugador (portal)"
 
 
 class Usuario(AbstractUser):
@@ -48,6 +49,17 @@ class Usuario(AbstractUser):
         ),
     )
     fecha_alta = models.DateField("fecha de alta", auto_now_add=True)
+
+    # Solo para el rol jugador: de qué ficha del padrón es esta cuenta. Un
+    # jugador tiene una sola cuenta, y una cuenta es de un solo jugador.
+    jugador = models.OneToOneField(
+        "padron.Alumno",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="cuenta_portal",
+        verbose_name="jugador del padrón",
+    )
 
     class Meta:
         verbose_name = "usuario"
@@ -77,6 +89,11 @@ class Usuario(AbstractUser):
         # como profe: no veía a los jugadores sin categoría. Superusuario es
         # siempre subcomisión.
         return self.rol == Rol.PROFESOR and not self.is_superuser
+
+    @property
+    def es_jugador(self):
+        """Cuenta del portal: ve solo lo suyo y no entra al resto de la app."""
+        return self.rol == Rol.JUGADOR and not self.is_superuser
 
     @property
     def ve_datos_economicos(self):

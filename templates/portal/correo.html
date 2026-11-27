@@ -1,0 +1,17 @@
+{% extends "portal/base.html" %}
+{% block titulo %}Mi correo{% endblock %}
+
+{% block contenido %}
+<p><a href="{% url 'portal:inicio' %}">← Volver</a></p>
+<h1>Mi correo</h1>
+<form method="post" class="tarjeta">
+  {% csrf_token %}
+  <div class="campo">
+    <label for="{{ form.email.id_for_label }}">{{ form.email.label }}</label>
+    {{ form.email }}
+    <div class="ayuda">{{ form.email.help_text }} Puede ser el de un adulto de la familia.</div>
+    {% for e in form.email.errors %}<div class="error">{{ e }}</div>{% endfor %}
+  </div>
+  <button type="submit" class="boton">Guardar</button>
+</form>
+{% endblock %}

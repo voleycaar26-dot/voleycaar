@@ -1,4 +1,7 @@
 from django.contrib import messages
+from django.db import transaction
+from django.utils import timezone
+from django.views.decorators.http import require_POST
 from django.contrib.auth.decorators import login_required
 from django.http import HttpResponse
 from django.urls import reverse
@@ -8,7 +11,7 @@ from apps.padron.models import Alumno
 from apps.usuarios.mixins import DatosClinicosMixin
 
 from .forms import FichaMedicaForm
-from .models import FichaMedica
+from .models import AptoEnviado, FichaMedica
 from .pdf import WeasyPrintNoDisponible, fichas_faltantes_pdf, ficha_medica_pdf
 
 
@@ -57,13 +60,32 @@ def cargar_ficha(request, alumno_pk):
         )
         return redirect(jugador.get_absolute_url())
 
+    # Si viene de un certificado que mandó el jugador desde el portal, se
+    # revisa acá mismo: al guardar la ficha queda aprobado y adjunto.
+    enviado = None
+    # Se llama "apto_enviado" y no "apto": "apto" es la casilla del formulario.
+    apto_pk = request.POST.get("apto_enviado") or request.GET.get("apto")
+    if apto_pk:
+        enviado = AptoEnviado.objects.filter(
+            pk=apto_pk, alumno=jugador, estado=AptoEnviado.Estado.PENDIENTE
+        ).first()
+
     if request.method == "POST":
         form = FichaMedicaForm(request.POST, request.FILES)
         if form.is_valid():
-            ficha = form.save(commit=False)
-            ficha.alumno = jugador
-            ficha.cargada_por = request.user
-            ficha.save()
+            with transaction.atomic():
+                ficha = form.save(commit=False)
+                ficha.alumno = jugador
+                ficha.cargada_por = request.user
+                if enviado and not ficha.archivo_original:
+                    ficha.archivo_original.name = enviado.archivo.name
+                ficha.save()
+                if enviado:
+                    enviado.estado = AptoEnviado.Estado.APROBADO
+                    enviado.revisado_por = request.user
+                    enviado.revisado_en = timezone.now()
+                    enviado.ficha = ficha
+                    enviado.save()
             messages.success(request, f"Ficha médica cargada. Estado: {ficha.estado_texto}.")
             return redirect(jugador.get_absolute_url())
         messages.error(request, "Revisá los datos de la ficha.")
@@ -89,7 +111,7 @@ def cargar_ficha(request, alumno_pk):
     return render(
         request,
         "medico/form.html",
-        {"form": form, "jugador": jugador, "titulo": f"Ficha médica · {jugador}"},
+        {"form": form, "jugador": jugador, "titulo": f"Ficha médica · {jugador}", "enviado": enviado},
     )
 
 
@@ -171,3 +193,32 @@ def _entregar_archivo(campo, nombre_base):
     respuesta["Cache-Control"] = "private, no-store"
     respuesta["X-Robots-Tag"] = "noindex"
     return respuesta
+
+
+@login_required
+def ver_apto_enviado(request, pk):
+    """El certificado que mandó el jugador desde el portal. Solo subcomisión."""
+    enviado = get_object_or_404(AptoEnviado.objects.select_related("alumno"), pk=pk)
+    if not request.user.ve_datos_clinicos:
+        messages.error(request, "El certificado médico lo ve solo la subcomisión.")
+        return redirect("core:tablero")
+    return _entregar_archivo(enviado.archivo, f"apto-enviado-{enviado.alumno.apellido}-{enviado.alumno.nombre}")
+
+
+@login_required
+@require_POST
+def rechazar_apto(request, pk):
+    enviado = get_object_or_404(AptoEnviado.objects.select_related("alumno"), pk=pk)
+    if not request.user.ve_datos_clinicos:
+        return redirect("core:tablero")
+    motivo = request.POST.get("motivo", "").strip()[:200]
+    if not motivo:
+        messages.error(request, "Poné el motivo: el jugador lo ve en el portal y así sabe qué mandar.")
+    elif enviado.estado == AptoEnviado.Estado.PENDIENTE:
+        enviado.estado = AptoEnviado.Estado.RECHAZADO
+        enviado.motivo_rechazo = motivo
+        enviado.revisado_por = request.user
+        enviado.revisado_en = timezone.now()
+        enviado.save()
+        messages.success(request, "Certificado rechazado. El jugador ve el motivo en el portal.")
+    return redirect(enviado.alumno.get_absolute_url())

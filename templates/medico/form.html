@@ -10,8 +10,29 @@
   del profesional a la vista y quedan restringidos a la subcomisión.
 </div>
 
+{% if enviado %}
+  <div class="tarjeta">
+    <h3>Certificado que mandó el jugador</h3>
+    <p>
+      Lo subió el {{ enviado.subido_en|date:"d/m/Y H:i" }}.
+      {% if enviado.comentario %}Comentario: “{{ enviado.comentario }}”.{% endif %}
+    </p>
+    <a href="{% url 'medico:apto_enviado' enviado.pk %}" target="_blank" rel="noopener" class="boton chico">Ver el certificado</a>
+    <p class="ayuda">
+      Si está bien, completá los datos de abajo y guardá: queda aprobado y adjunto a la ficha.
+      Si no sirve (ilegible, sin firma, vencido), rechazalo con el motivo.
+    </p>
+    <form method="post" action="{% url 'medico:rechazar_apto' enviado.pk %}" style="display:flex;gap:8px;flex-wrap:wrap;">
+      {% csrf_token %}
+      <input type="text" name="motivo" maxlength="200" required placeholder="Motivo: no se lee la firma, está vencido…" style="flex:1 1 260px;">
+      <button type="submit" class="boton chico peligro">Rechazar</button>
+    </form>
+  </div>
+{% endif %}
+
 <form method="post" enctype="multipart/form-data">
   {% csrf_token %}
+  {% if enviado %}<input type="hidden" name="apto_enviado" value="{{ enviado.pk }}">{% endif %}
 
   <div class="tarjeta">
     <h3>Apto deportivo</h3>

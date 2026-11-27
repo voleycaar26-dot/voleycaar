@@ -155,3 +155,48 @@ class FichaMedica(models.Model):
             "por_vencer": "warning",
             "vigente": "success",
         }[self.estado]
+
+
+class AptoEnviado(models.Model):
+    """
+    Un certificado que el jugador subió desde el portal.
+
+    No es una ficha médica todavía: la subcomisión lo mira, carga la fecha de
+    vencimiento y los datos, y recién ahí hay apto. Hasta entonces el jugador
+    sigue como estaba (sin apto, o con el que tenía).
+    """
+
+    class Estado(models.TextChoices):
+        PENDIENTE = "pendiente", "Pendiente de revisión"
+        APROBADO = "aprobado", "Aprobado"
+        RECHAZADO = "rechazado", "Rechazado"
+
+    alumno = models.ForeignKey(
+        "padron.Alumno", on_delete=models.CASCADE, related_name="aptos_enviados", verbose_name="jugador"
+    )
+    archivo = models.FileField("certificado", upload_to="aptos_enviados/", storage=privado)
+    comentario = models.CharField("comentario del jugador", max_length=200, blank=True)
+    estado = models.CharField("estado", max_length=10, choices=Estado.choices, default=Estado.PENDIENTE)
+    motivo_rechazo = models.CharField("motivo del rechazo", max_length=200, blank=True)
+    subido_por = models.ForeignKey(
+        "usuarios.Usuario", on_delete=models.SET_NULL, null=True, blank=True,
+        related_name="aptos_subidos", verbose_name="subido por",
+    )
+    subido_en = models.DateTimeField("subido", auto_now_add=True)
+    revisado_por = models.ForeignKey(
+        "usuarios.Usuario", on_delete=models.SET_NULL, null=True, blank=True,
+        related_name="aptos_revisados", verbose_name="revisado por",
+    )
+    revisado_en = models.DateTimeField("revisado", null=True, blank=True)
+    ficha = models.OneToOneField(
+        FichaMedica, on_delete=models.SET_NULL, null=True, blank=True,
+        related_name="enviado_por_portal", verbose_name="ficha que generó",
+    )
+
+    class Meta:
+        verbose_name = "apto enviado por el jugador"
+        verbose_name_plural = "aptos enviados por jugadores"
+        ordering = ["-subido_en"]
+
+    def __str__(self):
+        return f"{self.alumno} · {self.subido_en:%d/%m/%Y} · {self.get_estado_display()}"

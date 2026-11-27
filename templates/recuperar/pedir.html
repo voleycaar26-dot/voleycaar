@@ -1,0 +1,32 @@
+{% extends "portal/base.html" %}
+{% block titulo %}Recuperar contraseña{% endblock %}
+
+{% block contenido %}
+<h1>¿Olvidaste tu contraseña?</h1>
+<p class="subtitulo">
+  Escribí el correo que cargaste en tu cuenta y te mandamos un link para elegir una nueva.
+</p>
+
+{% if sin_correo %}
+  <div class="mensaje warning">
+    Por ahora el club no tiene configurado el envío de correos. Pedile a la subcomisión
+    que te dé de baja la cuenta y volvé a crearla.
+  </div>
+{% else %}
+<form method="post" class="tarjeta">
+  {% csrf_token %}
+  <div class="campo">
+    <label for="{{ form.email.id_for_label }}">Correo</label>
+    <input type="email" name="{{ form.email.html_name }}" id="{{ form.email.id_for_label }}"
+           value="{{ form.email.value|default:'' }}" autocomplete="email" required>
+    {% for e in form.email.errors %}<div class="error">{{ e }}</div>{% endfor %}
+  </div>
+  <button type="submit" class="boton">Mandarme el link</button>
+</form>
+{% endif %}
+
+<p class="ayuda" style="margin-top:14px;">
+  Si tu cuenta no tiene correo cargado, pedile a la subcomisión que te la dé de baja y creala de nuevo.
+  · <a href="{% url 'usuarios:entrar' %}">Volver a entrar</a>
+</p>
+{% endblock %}

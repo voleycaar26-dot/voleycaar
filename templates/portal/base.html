@@ -1,0 +1,33 @@
+{% load static %}<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#081426">
+  <meta name="robots" content="noindex">
+  <title>{% block titulo %}Mi cuenta{% endblock %} · CAAR Vóley</title>
+  <link rel="icon" href="{% static 'img/escudo.png' %}">
+  <link rel="apple-touch-icon" href="{% static 'img/icono-192.png' %}">
+  <link rel="stylesheet" href="{% static 'css/estilo.css' %}{% if version_estilos %}?v={{ version_estilos }}{% endif %}">
+</head>
+<body class="portal">
+  <header class="portal-cabecera">
+    <a href="{% url 'portal:inicio' %}" class="portal-marca">
+      <img src="{% static 'img/escudo.png' %}" alt="" width="34" height="34" onerror="this.remove()">
+      <span>CAAR <b>Vóley</b></span>
+    </a>
+    {% if vista_previa %}
+      <a href="{{ jugador.get_absolute_url }}" class="boton chico secundario">Volver a la ficha</a>
+    {% elif user.is_authenticated and not sesion_abierta %}
+      <form method="post" action="{% url 'usuarios:salir' %}">
+        {% csrf_token %}
+        <button type="submit" class="boton chico secundario">Salir</button>
+      </form>
+    {% endif %}
+  </header>
+  <main class="portal-contenido">
+    {% for m in messages %}<div class="mensaje {{ m.tags }}">{{ m }}</div>{% endfor %}
+    {% block contenido %}{% endblock %}
+  </main>
+</body>
+</html>

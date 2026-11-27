@@ -23,6 +23,7 @@ from django.db import models
 from django.db.models import Q, Sum
 from django.utils import timezone
 
+from apps.core.almacenamiento import privado
 from apps.padron.models import Inscripcion
 
 
@@ -190,6 +191,25 @@ class Pago(models.Model):
         verbose_name="registrado por",
     )
     registrado_en = models.DateTimeField("registrado", auto_now_add=True)
+
+    class Origen(models.TextChoices):
+        CLUB = "club", "Cobrado por el club"
+        PORTAL = "portal", "Cargado por el jugador"
+
+    # El que carga el jugador desde el portal cuenta al instante, pero queda
+    # marcado y con el comprobante adjunto para que tesorería lo pueda mirar
+    # (y anular si no corresponde).
+    origen = models.CharField("origen", max_length=10, choices=Origen.choices, default=Origen.CLUB)
+    archivo = models.FileField(
+        "comprobante adjunto", upload_to="comprobantes/", storage=privado, blank=True, null=True,
+    )
+    # Tesorería marca el pago del portal como revisado después de mirar el
+    # comprobante contra el banco. Hasta entonces es un aviso en la campanita.
+    revisado_en = models.DateTimeField("revisado", null=True, blank=True)
+    revisado_por = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
+        related_name="pagos_revisados", verbose_name="revisado por",
+    )
 
     # Los pagos que se cobran juntos (varios meses de una vez) comparten lote,
     # y salen en un mismo recibo.

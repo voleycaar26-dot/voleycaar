@@ -44,9 +44,18 @@ class AltaUsuarioForm(forms.ModelForm):
         email = self.cleaned_data["email"].lower().strip()
         if not email:
             raise forms.ValidationError("El correo es obligatorio para poder entrar con Google.")
-        qs = Usuario.objects.filter(email__iexact=email)
+        # Un padre de la comisión puede usar el mismo correo en el portal de su hijo.
+        qs = Usuario.objects.filter(email__iexact=email).exclude(rol="jugador")
         if self.instance.pk:
             qs = qs.exclude(pk=self.instance.pk)
         if qs.exists():
             raise forms.ValidationError("Ya hay un usuario con ese correo.")
         return email
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # Las cuentas de jugador se crean solas desde el portal, vinculadas a
+        # su ficha. Creadas desde acá quedarían sueltas y no podrían entrar.
+        self.fields["rol"].choices = [
+            (valor, etiqueta) for valor, etiqueta in self.fields["rol"].choices if valor != "jugador"
+        ]

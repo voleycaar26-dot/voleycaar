@@ -1,0 +1,14 @@
+{% extends "portal/base.html" %}
+{% block titulo %}Revisá tu correo{% endblock %}
+
+{% block contenido %}
+<h1>Revisá tu correo</h1>
+<div class="tarjeta">
+  <p>
+    Si ese correo está cargado en una cuenta, en unos minutos te llega un mail con un link para
+    elegir una contraseña nueva. El link vale <strong>2 horas</strong> y sirve una sola vez.
+  </p>
+  <p class="ayuda">¿No llega? Mirá en "Spam" o "Promociones". Si el correo es de un adulto de la familia, revisá ese.</p>
+</div>
+<p><a href="{% url 'usuarios:entrar' %}">Volver a entrar</a></p>
+{% endblock %}

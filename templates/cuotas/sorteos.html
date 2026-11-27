@@ -15,12 +15,12 @@
   al 999, y la app saca los números ganadores.
 </p>
 
-{% if pendientes %}
+{% if meses_pendientes %}
 <form method="get" class="filtros">
   <div class="campo">
     <label for="periodo">Mes a sortear</label>
     <select name="periodo" id="periodo" onchange="this.form.submit()">
-      {% for m in pendientes %}
+      {% for m in meses_pendientes %}
         {% with valor=m|date:"Y-m" %}
           <option value="{{ valor }}" {% if periodo and periodo|date:"Y-m" == valor %}selected{% endif %}>{{ m|date:"F Y"|capfirst }}</option>
         {% endwith %}
@@ -117,7 +117,7 @@
       {% endfor %}
     </div>
   </div>
-{% elif not pendientes %}
+{% elif not meses_pendientes %}
   <div class="mensaje info">No hay meses para sortear: todavía no hay cuotas emitidas, o ya se sortearon todos.</div>
 {% endif %}
 

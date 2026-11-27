@@ -79,6 +79,14 @@
       <option value="exenta" {% if filtro_estado == 'exenta' %}selected{% endif %}>Exentas</option>
     </select>
   </div>
+  <div class="campo">
+    <label for="origen">Pagos</label>
+    <select name="origen" id="origen">
+      <option value="">Todos</option>
+      <option value="sin_revisar" {% if filtro_origen == 'sin_revisar' %}selected{% endif %}>Cargados por jugadores, sin revisar</option>
+      <option value="portal" {% if filtro_origen == 'portal' %}selected{% endif %}>Cargados por jugadores (todos)</option>
+    </select>
+  </div>
   <button type="submit" class="boton secundario">Filtrar</button>
 </form>
 
@@ -135,7 +143,7 @@
         <td colspan="8">
           <div class="vacio">
             <p>
-              {% if buscado or filtro_periodo or filtro_categoria or filtro_estado %}
+              {% if buscado or filtro_periodo or filtro_categoria or filtro_estado or filtro_origen %}
                 No hay cuotas que coincidan con el filtro.
               {% else %}
                 Todavía no hay cuotas emitidas.

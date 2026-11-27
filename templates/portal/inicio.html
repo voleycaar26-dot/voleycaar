@@ -1,0 +1,118 @@
+{% extends "portal/base.html" %}
+{% block titulo %}Mi cuenta{% endblock %}
+
+{% block contenido %}
+{% if vista_previa %}
+  <div class="mensaje info">
+    <strong>Vista previa:</strong> así ve el portal {{ jugador }}. Es solo para mirar: los botones
+    de avisar pago, mandar apto y correo no hacen nada desde acá.
+  </div>
+{% endif %}
+<h1>Hola, {{ jugador.nombre }}</h1>
+<p class="subtitulo">{{ jugador.apellido }}, {{ jugador.nombre }} · {{ categorias }}</p>
+
+{% if not vista_previa and not user.email %}
+  <div class="mensaje warning" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+    <span style="flex:1;">Cargá un correo: sin correo, si te olvidás la contraseña no la podés recuperar.</span>
+    <a href="{% url 'portal:correo' %}" class="boton chico">Cargar correo</a>
+  </div>
+{% endif %}
+
+<div class="portal-resumen">
+  <div class="metrica {% if vencidas %}alerta{% else %}bien{% endif %}">
+    <div class="cuerpo">
+      <div class="numero">{% if deuda %}$ {{ deuda|floatformat:0 }}{% else %}Al día{% endif %}</div>
+      <div class="etiqueta">{% if deuda %}Para pagar{% else %}Cuotas{% endif %}</div>
+    </div>
+  </div>
+  <div class="metrica {% if ficha and ficha.estado == 'vigente' %}bien{% else %}alerta{% endif %}">
+    <div class="cuerpo">
+      <div class="numero" style="font-size:20px;">{% if ficha %}{{ ficha.estado_texto }}{% else %}Sin apto{% endif %}</div>
+      <div class="etiqueta">{% if ficha %}Apto médico · vence {{ ficha.fecha_vencimiento|date:"d/m/Y" }}{% else %}Apto médico{% endif %}</div>
+    </div>
+  </div>
+</div>
+
+{% if impagas %}
+  <div class="tarjeta">
+    {% if chances_hoy %}
+      <p class="chances-hoy">
+        Si pagás <strong>hoy</strong> la cuota de {{ del_mes.periodo|date:"F"|lower }}, entrás al sorteo con
+        <b>{{ chances_hoy }} chance{{ chances_hoy|pluralize }}</b>. Cuanto antes pagás, más chances (hasta el día {{ dia_de_corte }}).
+      </p>
+    {% endif %}
+    <a href="{% if vista_previa %}#{% else %}{% url 'portal:subir_pago' %}{% endif %}" class="boton"{% if vista_previa %} aria-disabled="true" style="opacity:.55;pointer-events:none;"{% endif %}>Avisar que pagué</a>
+    <p class="ayuda">Subís el comprobante de la transferencia o de Mercado Pago y la cuota queda paga.</p>
+  </div>
+{% endif %}
+
+<div class="tarjeta">
+  <h3>Mis cuotas</h3>
+  {% if not vencidas %}
+    <a href="{% if vista_previa %}{% url 'cuotas:libre_deuda' jugador.pk %}{% else %}{% url 'portal:libre_deuda' %}{% endif %}" target="_blank" rel="noopener" class="boton chico secundario" style="margin-bottom:10px;">Certificado de libre deuda (PDF)</a>
+  {% endif %}
+  {% for c in cuotas %}
+    <div class="dato" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+      <span style="flex:1;min-width:130px;"><b>{{ c.periodo|date:"F Y"|capfirst }}</b><br><span class="ayuda" style="margin:0;">{{ c.inscripcion.categoria.nombre }} · $ {{ c.monto|floatformat:0 }}</span></span>
+      <span class="semaforo {{ c.semaforo }}">{{ c.estado_texto }}</span>
+      {% for p in c.pagos.all %}
+        {% if not p.anulado %}
+          <a href="{% if vista_previa %}{% url 'cuotas:recibo' p.pk %}{% else %}{% url 'portal:recibo' p.pk %}{% endif %}" target="_blank" rel="noopener" class="boton chico secundario">Recibo {{ p.fecha|date:"d/m" }}</a>
+        {% endif %}
+      {% endfor %}
+    </div>
+  {% empty %}
+    <p class="ayuda">Todavía no tenés cuotas emitidas.</p>
+  {% endfor %}
+</div>
+
+<div class="tarjeta">
+  <h3>Apto médico</h3>
+  {% if ficha %}
+    <p>{{ ficha.estado_texto }}. Vence el <strong>{{ ficha.fecha_vencimiento|date:"d/m/Y" }}</strong>.</p>
+  {% else %}
+    <p>No tenés apto médico cargado: sin apto no se puede competir.</p>
+  {% endif %}
+  {% if apto_enviado %}
+    <p class="ayuda">
+      Último certificado que mandaste: {{ apto_enviado.subido_en|date:"d/m/Y" }} ·
+      <strong>{{ apto_enviado.get_estado_display }}</strong>
+      {% if apto_enviado.estado == 'rechazado' and apto_enviado.motivo_rechazo %}— {{ apto_enviado.motivo_rechazo }}{% endif %}
+    </p>
+  {% endif %}
+  <a href="{% if vista_previa %}#{% else %}{% url 'portal:subir_apto' %}{% endif %}" class="boton chico{% if ficha and ficha.estado == 'vigente' %} secundario{% endif %}"{% if vista_previa %} aria-disabled="true" style="opacity:.55;pointer-events:none;"{% endif %}>Mandar mi apto médico</a>
+</div>
+
+<div class="tarjeta">
+  <h3>Sorteos {{ hoy|date:"Y" }}</h3>
+  {% for s in sorteos %}
+    <div class="dato">
+      <b>{{ s.sorteo.periodo|date:"F"|capfirst }}</b>
+      {% if s.numeros %}
+        · tuviste {{ s.numeros|length }} número{{ s.numeros|length|pluralize }}
+        {% if s.gano %}
+          {% for p in s.gano %}<div class="mensaje success" style="margin:6px 0;">¡Ganaste el {{ p.puesto }}.º premio con el {{ p.numero|stringformat:"03d" }}! {{ p.premio }}</div>{% endfor %}
+        {% elif s.sorteo.resuelto %}
+          · salió el <strong>{{ s.sorteo.numero_1|stringformat:"03d" }}</strong>
+        {% else %}
+          · todavía no se sorteó
+        {% endif %}
+        <details><summary class="ayuda" style="cursor:pointer;">Ver mis números</summary>
+          <p class="numeros-sorteo">{% for n in s.numeros %}{{ n|stringformat:"03d" }} {% endfor %}</p>
+        </details>
+      {% else %}
+        · no participaste
+      {% endif %}
+    </div>
+  {% empty %}
+    <p class="ayuda">Todavía no hubo sorteos este año. Participan quienes pagan la cuota hasta el día {{ dia_de_corte }}.</p>
+  {% endfor %}
+</div>
+
+{% if not vista_previa %}
+<p class="ayuda" style="text-align:center;">
+  Tu usuario es tu DNI ({{ user.username }}){% if user.email %} · correo: {{ user.email }}{% endif %} ·
+  <a href="{% url 'portal:correo' %}">{% if user.email %}Cambiar correo{% else %}Cargar correo{% endif %}</a>
+</p>
+{% endif %}
+{% endblock %}

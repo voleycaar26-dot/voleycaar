@@ -1,0 +1,12 @@
+{% autoescape off %}Hola {{ user.first_name|default:user.username }}:
+
+Pediste elegir una contraseña nueva para tu cuenta de {{ CLUB.sigla|default:"CAAR" }} Vóley.
+Tu usuario para entrar es: {{ user.username }}
+
+Entrá a este link para elegirla (vale 2 horas y sirve una sola vez):
+{{ protocol }}://{{ domain }}{% url 'usuarios:recuperar_elegir' uidb64=uid token=token %}
+
+Si no lo pediste vos, ignorá este mail: tu contraseña no cambia.
+
+Subcomisión de Vóley · Club Atlético Argentino de Rojas
+{% endautoescape %}

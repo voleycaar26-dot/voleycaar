@@ -1,0 +1,27 @@
+{% extends "portal/base.html" %}
+{% block titulo %}Elegí tu contraseña nueva{% endblock %}
+
+{% block contenido %}
+{% if validlink %}
+  <h1>Elegí tu contraseña nueva</h1>
+  <form method="post" class="tarjeta" novalidate>
+    {% csrf_token %}
+    {% for e in form.non_field_errors %}<div class="mensaje error">{{ e }}</div>{% endfor %}
+    {% for campo in form %}
+      <div class="campo">
+        <label for="{{ campo.id_for_label }}">{% if forloop.first %}Contraseña nueva{% else %}Repetila{% endif %}</label>
+        {{ campo }}
+        {% if forloop.first %}<div class="ayuda">Al menos 8 caracteres, no solo números, y que no se parezca a tu DNI ni a tu nombre.</div>{% endif %}
+        {% for e in campo.errors %}<div class="error">{{ e }}</div>{% endfor %}
+      </div>
+    {% endfor %}
+    <button type="submit" class="boton">Guardar contraseña</button>
+  </form>
+{% else %}
+  <h1>Este link ya no sirve</h1>
+  <div class="tarjeta">
+    <p>Venció (dura 2 horas) o ya se usó. Pedí uno nuevo.</p>
+    <a href="{% url 'usuarios:recuperar' %}" class="boton">Pedir otro link</a>
+  </div>
+{% endif %}
+{% endblock %}

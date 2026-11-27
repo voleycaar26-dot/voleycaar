@@ -1,0 +1,29 @@
+{% extends "portal/base.html" %}
+{% block titulo %}Mandar mi apto médico{% endblock %}
+
+{% block contenido %}
+<p><a href="{% url 'portal:inicio' %}">← Volver</a></p>
+<h1>Mandar mi apto médico</h1>
+<p class="subtitulo">
+  Subí una foto clara o el PDF del certificado firmado y sellado por el médico. La subcomisión
+  lo revisa y te carga el apto con su fecha de vencimiento.
+</p>
+
+{% if ficha %}
+  <div class="mensaje info">Tu apto actual: {{ ficha.estado_texto|lower }}, vence el {{ ficha.fecha_vencimiento|date:"d/m/Y" }}.</div>
+{% endif %}
+
+<form method="post" enctype="multipart/form-data" class="tarjeta">
+  {% csrf_token %}
+  {% for campo in form %}
+    <div class="campo">
+      <label for="{{ campo.id_for_label }}">{{ campo.label }}</label>
+      {{ campo }}
+      {% if campo.help_text %}<div class="ayuda">{{ campo.help_text }}</div>{% endif %}
+      {% for e in campo.errors %}<div class="error">{{ e }}</div>{% endfor %}
+    </div>
+  {% endfor %}
+  <button type="submit" class="boton">Mandar certificado</button>
+  <p class="ayuda">Solo lo ve la subcomisión. Es información de salud y se guarda privada.</p>
+</form>
+{% endblock %}

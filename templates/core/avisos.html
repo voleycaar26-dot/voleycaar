@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block titulo %}Avisos{% endblock %}
+
+{% block contenido %}
+<h1>Avisos</h1>
+<p class="subtitulo">
+  {% if avisos %}Lo que hay para resolver. Cuando lo resolvés, desaparece de acá y de la campanita.
+  {% else %}No hay nada pendiente.{% endif %}
+</p>
+
+{% for a in avisos %}
+  <div class="aviso {{ a.nivel }}">
+    <div class="que">
+      <b>{{ a.titulo }}</b>
+      <div class="ayuda">{{ a.detalle }}</div>
+    </div>
+    <a href="{{ a.url }}" class="boton chico{% if a.nivel != 'urgente' %} secundario{% endif %}">{{ a.boton }}</a>
+  </div>
+{% empty %}
+  <div class="vacio"><p>Todo al día. 🏐</p></div>
+{% endfor %}
+{% endblock %}

@@ -7,7 +7,7 @@ conflictos personales reales.
 """
 
 from .cobranza import CuotaListView, generar
-from .cobros import _meses_adelantables, anular_pago, cobrar_varias, registrar_pago
-from .documentos import libre_deuda, recibo, recibo_listo
+from .cobros import _meses_adelantables, anular_pago, cobrar_varias, registrar_pago, revisar_pago
+from .documentos import comprobante, libre_deuda, recibo, recibo_listo
 from .recordatorios import recordar, recordatorios
 from .sorteos import armar_sorteo, sortear_mes, sorteo_detalle, sorteos, sorteos_anual

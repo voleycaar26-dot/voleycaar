@@ -1,3 +1,5 @@
+from pathlib import Path
+
 from django.conf import settings
 
 from .models import Vencimiento
@@ -42,23 +44,34 @@ def _seccion(path):
     return "tablero" if path == "/" else ""
 
 
+def _version_estilos():
+    """
+    En la compu, un número que cambia cada vez que se toca estilo.css, para que
+    el navegador no se quede con una copia vieja. En Render no hace falta:
+    WhiteNoise ya le pone al archivo un nombre distinto en cada versión.
+    """
+    if not settings.DEBUG:
+        return ""
+    try:
+        return str(int((Path(settings.BASE_DIR) / "static/css/estilo.css").stat().st_mtime))
+    except OSError:
+        return ""
+
+
 def contexto_club(request):
     ctx = {
+        "version_estilos": _version_estilos(),
         "CLUB": settings.CLUB,
         "temporada_actual": getattr(request, "temporada", None),
         "seccion": _seccion(request.path),
         "secciones_comision": SECCIONES_COMISION,
     }
 
-    # La campana cuenta lo institucional pendiente. Lo médico queda afuera: para
-    # saber el estado de un jugador hay que recorrer sus fichas, y eso no se
-    # paga en cada request de cada pantalla.
-    if request.user.is_authenticated and getattr(request.user, "es_subcomision", False):
-        vencimientos = Vencimiento.objects.filter(resuelto=False).only(
-            "fecha_vencimiento", "resuelto"
-        )
-        ctx["pendientes"] = sum(
-            1 for v in vencimientos if v.estado in ("vencido", "por_vencer")
-        )
+    # La campanita: cuántas cosas hay para resolver (ver apps/core/avisos.py).
+    if request.user.is_authenticated and not getattr(request.user, "es_jugador", False):
+        from .avisos import avisos
+
+        request.avisos = avisos(request.user)
+        ctx["pendientes"] = len(request.avisos)
 
     return ctx

@@ -1,0 +1,51 @@
+{% extends "portal/base.html" %}
+{% block titulo %}Crear mi cuenta{% endblock %}
+
+{% block contenido %}
+<h1>Crear mi cuenta</h1>
+<p class="subtitulo">
+  Para ver tus cuotas, bajar recibos, avisar un pago o mandar tu apto médico.
+  Usá tu DNI y tu fecha de nacimiento, tal como están en el club.
+</p>
+
+{% if sesion_abierta %}
+  <div class="tarjeta">
+    <p>
+      Tenés abierta la sesión de <strong>{{ user.get_full_name|default:user.username }}</strong>. Para crear
+      una cuenta de jugador, primero salí (o usá una ventana privada).
+    </p>
+    <p class="ayuda">Si solo querés ver cómo queda el portal, entrá a la ficha de un jugador y tocá “Ver su portal”.</p>
+    <form method="post" action="{% url 'usuarios:salir' %}" style="display:inline;">
+      {% csrf_token %}
+      <button type="submit" class="boton">Salir</button>
+    </form>
+    <a href="/" class="boton secundario">Volver</a>
+  </div>
+{% elif bloqueado %}
+  <div class="mensaje error">
+    Por ahora no se pueden crear cuentas: hubo demasiados intentos. Probá más tarde o consultá a la subcomisión.
+  </div>
+{% else %}
+<form method="post" class="tarjeta" novalidate>
+  {% csrf_token %}
+  {% for e in form.non_field_errors %}<div class="mensaje error">{{ e }}</div>{% endfor %}
+  {% for campo in form %}
+    <div class="campo">
+      <label for="{{ campo.id_for_label }}">{{ campo.label }}</label>
+      {{ campo }}
+      {% if campo.name == "password1" %}
+        <div class="ayuda">Al menos 8 caracteres, no solo números, y que no se parezca a tu DNI ni a tu nombre.</div>
+      {% elif campo.help_text %}
+        <div class="ayuda">{{ campo.help_text }}</div>
+      {% endif %}
+      {% for e in campo.errors %}<div class="error">{{ e }}</div>{% endfor %}
+    </div>
+  {% endfor %}
+  <button type="submit" class="boton">Crear mi cuenta</button>
+</form>
+{% endif %}
+
+<p class="ayuda" style="margin-top:14px;">
+  ¿Ya tenés cuenta? <a href="{% url 'usuarios:entrar' %}">Entrá con tu DNI y tu contraseña</a>.
+</p>
+{% endblock %}

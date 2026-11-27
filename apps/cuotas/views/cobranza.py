@@ -15,7 +15,7 @@ from apps.core.models import Categoria, Temporada
 from apps.padron.models import Inscripcion
 from apps.usuarios.mixins import DatosEconomicosMixin
 
-from ..models import Cuota
+from ..models import Cuota, Pago
 from ..whatsapp import link_recordatorio
 
 from ._comun import _mes
@@ -49,6 +49,13 @@ class CuotaListView(DatosEconomicosMixin, ListView):
                 | Q(inscripcion__alumno__nombre__icontains=buscado)
                 | Q(inscripcion__alumno__dni__icontains=buscado)
             )
+
+        origen = self.request.GET.get("origen")
+        if origen in ("portal", "sin_revisar"):
+            filtro = {"pagos__origen": Pago.Origen.PORTAL, "pagos__anulado_en__isnull": True}
+            if origen == "sin_revisar":
+                filtro["pagos__revisado_en__isnull"] = True
+            qs = qs.filter(**filtro).distinct()
 
         estado = self.request.GET.get("estado", "")
         hoy = timezone.localdate()
@@ -113,6 +120,7 @@ class CuotaListView(DatosEconomicosMixin, ListView):
                 "filtro_periodo": self.request.GET.get("periodo", ""),
                 "filtro_categoria": self.request.GET.get("categoria", ""),
                 "filtro_estado": self.request.GET.get("estado", ""),
+                "filtro_origen": self.request.GET.get("origen", ""),
                 "buscado": self.request.GET.get("q", ""),
                 "mes_actual": timezone.localdate().strftime("%Y-%m"),
             }

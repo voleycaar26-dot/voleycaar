@@ -11,6 +11,48 @@
   </p>
 </div>
 
+{% if pagos_portal or aptos_enviados %}
+<div class="fila">
+  {% if pagos_portal %}
+  <div class="tarjeta pendientes-portal">
+    <h3>Pagos pendientes de revisión ({{ pagos_portal|length }})</h3>
+    <p class="ayuda" style="margin-top:-6px;">Los cargaron los jugadores desde el portal. Ya cuentan como pagos: mirá el comprobante y marcalo revisado, o anulalo si no corresponde.</p>
+    {% for p in pagos_portal %}
+      <div class="dato fila-pendiente">
+        <span class="que">
+          <a href="{% url 'cuotas:pago' p.cuota_id %}"><b>{{ p.cuota.jugador }}</b></a>
+          <span class="ayuda">{{ p.cuota.periodo|date:"F Y"|capfirst }} · $ {{ p.monto|floatformat:0 }} · {{ p.get_medio_display }}{% if p.comprobante %} · {{ p.comprobante }}{% endif %} · {{ p.fecha|date:"d/m" }}</span>
+        </span>
+        {% if p.archivo %}<a href="{% url 'cuotas:comprobante' p.pk %}" target="_blank" rel="noopener" class="boton chico secundario">Ver comprobante</a>{% endif %}
+        <form method="post" action="{% url 'cuotas:revisar_pago' p.pk %}">
+          {% csrf_token %}
+          <input type="hidden" name="volver" value="{% url 'core:tablero' %}">
+          <button type="submit" class="boton chico">Revisado</button>
+        </form>
+      </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  {% if aptos_enviados %}
+  <div class="tarjeta pendientes-portal">
+    <h3>Aptos pendientes de aprobación ({{ aptos_enviados|length }})</h3>
+    <p class="ayuda" style="margin-top:-6px;">Los mandaron los jugadores desde el portal. Hasta que los aprobés, no tienen apto.</p>
+    {% for a in aptos_enviados %}
+      <div class="dato fila-pendiente">
+        <span class="que">
+          <b>{{ a.alumno }}</b>
+          <span class="ayuda">Enviado el {{ a.subido_en|date:"d/m H:i" }}{% if a.comentario %} · “{{ a.comentario }}”{% endif %}</span>
+        </span>
+        <a href="{% url 'medico:apto_enviado' a.pk %}" target="_blank" rel="noopener" class="boton chico secundario">Ver certificado</a>
+        <a href="{% url 'medico:cargar' a.alumno_id %}?apto={{ a.pk }}" class="boton chico">Revisar</a>
+      </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+</div>
+{% endif %}
+
 {% if not temporada %}
   <div class="tarjeta">
     <h3>Empezá por acá</h3>

@@ -1,0 +1,44 @@
+{% extends "portal/base.html" %}
+{% block titulo %}Avisar que pagué{% endblock %}
+
+{% block contenido %}
+<p><a href="{% url 'portal:inicio' %}">← Volver</a></p>
+<h1>Avisar que pagué</h1>
+<p class="subtitulo">Marcá qué cuotas pagaste y subí el comprobante. La cuota se paga completa.</p>
+
+<form method="post" enctype="multipart/form-data" class="tarjeta">
+  {% csrf_token %}
+  <ul class="lista-meses">
+    {% for c in impagas %}
+      <li>
+        <label>
+          <input type="checkbox" name="cuotas" value="{{ c.pk }}" {% if forloop.first %}checked{% endif %}>
+          <span class="que">
+            <b>{{ c.periodo|date:"F Y"|capfirst }}</b>
+            <span class="ayuda" style="display:block;">
+              {{ c.inscripcion.categoria.nombre }}{% if c.estado == 'vencida' %} · venció el {{ c.vencimiento|date:"d/m" }}{% endif %}
+            </span>
+          </span>
+          <span class="cuanto">$ {{ c.saldo|floatformat:0 }}</span>
+        </label>
+      </li>
+    {% endfor %}
+  </ul>
+
+  {% for e in form.non_field_errors %}<div class="mensaje error">{{ e }}</div>{% endfor %}
+  {% for campo in form %}
+    <div class="campo">
+      <label for="{{ campo.id_for_label }}">{{ campo.label }}</label>
+      {{ campo }}
+      {% if campo.help_text %}<div class="ayuda">{{ campo.help_text }}</div>{% endif %}
+      {% for e in campo.errors %}<div class="error">{{ e }}</div>{% endfor %}
+    </div>
+  {% endfor %}
+
+  <p class="ayuda">
+    El pago queda registrado con la fecha de hoy, que es la que cuenta para el sorteo.
+    Tesorería revisa el comprobante: si no corresponde, el pago se anula.
+  </p>
+  <button type="submit" class="boton">Avisar el pago</button>
+</form>
+{% endblock %}

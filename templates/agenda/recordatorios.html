@@ -24,9 +24,9 @@
 {% endif %}
 
 <div class="panel">
-  <div class="encabezado-panel"><h2>Pendientes ({{ pendientes|length }})</h2></div>
+  <div class="encabezado-panel"><h2>Pendientes ({{ recordatorios_pendientes|length }})</h2></div>
   <div class="lista-recordatorios">
-    {% for r in pendientes %}
+    {% for r in recordatorios_pendientes %}
       <div class="recordatorio{% if r.vencido %} atrasado{% elif r.es_para_hoy %} para-hoy{% endif %}">
         {% if puede_editar %}
           <form method="post" action="{% url 'agenda:recordatorio_alternar' r.pk %}">

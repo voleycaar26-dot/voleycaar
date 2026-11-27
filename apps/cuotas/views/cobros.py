@@ -10,6 +10,7 @@ from django.db import transaction
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 
 from apps.core.models import Temporada
@@ -201,3 +202,21 @@ def anular_pago(request, pk):
         pago.save(update_fields=["anulado_en", "anulado_por", "motivo_anulacion"])
         messages.success(request, f"Pago de ${pago.monto:.0f} anulado.")
     return redirect("cuotas:pago", pk=pago.cuota_id)
+
+
+@login_required
+@require_POST
+def revisar_pago(request, pk):
+    """Tesorería miró el comprobante que subió el jugador y está bien."""
+    if not request.user.ve_datos_economicos:
+        return _sin_permiso(request)
+    pago = get_object_or_404(Pago, pk=pk, origen=Pago.Origen.PORTAL)
+    if not pago.revisado_en:
+        pago.revisado_en = timezone.now()
+        pago.revisado_por = request.user
+        pago.save(update_fields=["revisado_en", "revisado_por"])
+        messages.success(request, "Pago marcado como revisado.")
+    volver = request.POST.get("volver", "")
+    if not url_has_allowed_host_and_scheme(volver, allowed_hosts={request.get_host()}):
+        volver = reverse("cuotas:pago", args=[pago.cuota_id])
+    return redirect(volver)

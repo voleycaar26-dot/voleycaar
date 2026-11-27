@@ -527,3 +527,49 @@ python manage.py loaddata copia-caar-voley-AAAA-MM-DD.json
 Los usuarios vuelven con sus mismas contraseñas. No vienen en la copia: los
 archivos subidos (fotos y certificados, que están en Cloudinary) ni las claves
 de Google, que se vuelven a cargar en las variables de entorno.
+
+### Portal de jugadores
+
+Cada jugador del padrón crea su cuenta en **/portal/crear-cuenta/** con su DNI,
+su fecha de nacimiento (tal como están en la ficha) y una contraseña. Después
+entra por la pantalla de siempre con su DNI y esa contraseña.
+
+Desde el portal ve sus cuotas y cuántas chances suma en el sorteo si paga hoy,
+avisa un pago subiendo el comprobante, baja recibos y el libre deuda, ve el
+estado de su apto y manda uno nuevo, y ve sus números del sorteo.
+
+- **Una cuenta de jugador solo entra al portal** (`apps/portal/middleware.py`).
+  No ve el padrón, ni otros jugadores, ni datos clínicos.
+- **Registro:** DNI + fecha de nacimiento, con intentos fallidos limitados. Si
+  alguien creó la cuenta con datos ajenos, en la ficha del jugador está
+  **Dar de baja la cuenta** y el jugador se registra de nuevo. Lo mismo si
+  perdió la contraseña.
+- **Pagos:** el que sube el jugador cuenta al instante, con la fecha del día en
+  que lo sube (no se elige: es la que cuenta para el sorteo). Queda marcado como
+  "Cargado por el jugador" con el comprobante adjunto. Tesorería los filtra en
+  Cobranza (Pagos → Cargados por jugadores) y anula los que no correspondan.
+- **Aptos:** el certificado queda pendiente hasta que la subcomisión lo revisa
+  desde el Tablero o la ficha, carga los datos y lo aprueba (o lo rechaza con
+  un motivo que el jugador ve).
+- Comprobantes y certificados se guardan privados (ver `apps/core/almacenamiento.py`).
+
+### Recuperar la contraseña por correo
+
+En la pantalla de entrada, **¿Olvidaste tu contraseña?** manda un link para
+elegir una nueva. El link vale 2 horas y sirve una sola vez. Llega al correo
+de la cuenta: al crear la cuenta del portal el correo es obligatorio, y las
+cuentas que no lo tienen lo cargan desde el portal (Cargar correo).
+
+Para que los mails salgan hay que cargar en Render (Environment) los datos de
+una cuenta de envío. Con Gmail:
+
+| Variable | Valor |
+|---|---|
+| `EMAIL_HOST` | `smtp.gmail.com` |
+| `EMAIL_HOST_USER` | la cuenta de Gmail del club |
+| `EMAIL_HOST_PASSWORD` | una **contraseña de aplicación** de esa cuenta (Cuenta de Google → Seguridad → Verificación en 2 pasos → Contraseñas de aplicaciones). No la contraseña normal. |
+| `DEFAULT_FROM_EMAIL` | `CAAR Vóley <la-cuenta@gmail.com>` |
+
+Mientras `EMAIL_HOST` esté vacío, la pantalla avisa que el envío no está
+configurado y que hay que pedirle a la subcomisión que dé de baja la cuenta
+para crearla de nuevo. En la compu, los mails se muestran en la terminal.

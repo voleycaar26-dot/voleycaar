@@ -17,7 +17,7 @@ from apps.cuotas.models import Cuota, Pago
 from apps.padron.models import Alumno, Inscripcion
 
 # Las únicas pantallas que se pueden abrir sin usuario.
-PUBLICAS = ("entrar/", "accounts/", "admin/", "static/", "media/", "__")
+PUBLICAS = ("entrar/", "accounts/", "admin/", "static/", "media/", "__", "portal/crear-cuenta/", "recuperar/")
 
 
 def todas_las_urls():
@@ -572,3 +572,20 @@ class CertificadosPrivados(TestCase):
             self.assertIn("/authenticated/s--", url, "Firmada y privada")
             with self.assertRaises(NotImplementedError):
                 storage.url("fichas_medicas/c")
+
+
+@override_settings(ALLOWED_HOSTS=["*"])
+class LaCampanitaNoSePisa(TestCase):
+    """Una pantalla que usa el nombre "pendientes" rompía el número de la campanita."""
+
+    def test_campanita(self):
+        crear_datos()
+        Cuota.objects.create(
+            inscripcion=Inscripcion.objects.first(), periodo=date(2026, 8, 1),
+            monto=Decimal("1"), vencimiento=date(2026, 8, 10),
+        )
+        self.client.force_login(get_user_model().objects.create_superuser("jefa", "", "x"))
+        for url in ("/cuotas/sorteos/", "/calendario/recordatorios/"):
+            h = self.client.get(url).content.decode()
+            self.assertNotIn("datetime.date", h, url)
+            self.assertNotIn("Recordatorio object", h, url)

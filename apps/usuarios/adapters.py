@@ -36,7 +36,10 @@ class AdapterGoogleCerrado(DefaultSocialAccountAdapter):
         if not email:
             raise PermissionDenied("Google no devolvió un correo.")
 
-        usuario = Usuario.objects.filter(email__iexact=email).first()
+        # Solo cuentas de la comisión. Las del portal entran con DNI y
+        # contraseña: su correo lo escribe la familia al registrarse y nadie
+        # verifica que sea suyo, así que no puede abrir una sesión con Google.
+        usuario = Usuario.objects.filter(email__iexact=email).exclude(rol="jugador").first()
 
         if usuario is None:
             messages.error(
