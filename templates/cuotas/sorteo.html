@@ -21,11 +21,13 @@
         <li><label style="cursor:default;"><span class="que"><b>{{ p.puesto }}.º premio</b></span><span>{{ p.premio }}</span></label></li>
       {% endfor %}
     </ul>
+    {% if user.puede.editar.sorteo %}
     <form method="post" action="{% url 'cuotas:sortear' sorteo.pk %}"
           onsubmit="return confirm('El sorteo se hace una sola vez y no se puede repetir. ¿Sortear ahora?');">
       {% csrf_token %}
       <button type="submit" class="boton">Sortear ahora</button>
     </form>
+    {% endif %}
     <p class="ayuda">
       Antes de sortear, publicá la lista (abajo) para que cada familia vea sus números.
       La app saca números del 000 al 999 al azar; si sale el de alguien que ya ganó,
@@ -50,12 +52,14 @@
           {% else %}
             <a href="{% url 'padron:editar' p.ganador.pk %}" class="boton chico secundario">Cargar teléfono</a>
           {% endif %}
+          {% if user.puede.editar.sorteo %}
           <form method="post" style="display:flex;gap:6px;align-items:center;">
             {% csrf_token %}
             <input type="hidden" name="puesto" value="{{ p.puesto }}">
             <input type="date" name="fecha" value="{{ hoy|date:'Y-m-d' }}" style="width:auto;padding:7px 9px;font-size:14px;">
             <button type="submit" class="boton chico">Entregado</button>
           </form>
+          {% endif %}
         {% endif %}
       </div>
     {% endfor %}

@@ -3,7 +3,7 @@
 {% block contenido %}
 <h1>Temporadas</h1>
 <p class="subtitulo">Cada año se crea una temporada nueva y se reinscribe a los jugadores. El historial anterior queda intacto.</p>
-<div class="acciones"><a href="{% url 'core:temporada_nueva' %}" class="boton">Nueva temporada</a></div>
+<div class="acciones">{% if user.puede.editar.temporadas %}<a href="{% url 'core:temporada_nueva' %}" class="boton">Nueva temporada</a>{% endif %}</div>
 <div class="tabla-scroll">
 <table class="tabla">
   <thead><tr><th>Temporada</th><th class="oculto-movil">Desde</th><th class="oculto-movil">Hasta</th><th>Inscriptos</th><th>Estado</th><th></th></tr></thead>

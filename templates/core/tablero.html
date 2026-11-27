@@ -24,11 +24,11 @@
           <span class="ayuda">{{ p.cuota.periodo|date:"F Y"|capfirst }} · $ {{ p.monto|floatformat:0 }} · {{ p.get_medio_display }}{% if p.comprobante %} · {{ p.comprobante }}{% endif %} · {{ p.fecha|date:"d/m" }}</span>
         </span>
         {% if p.archivo %}<a href="{% url 'cuotas:comprobante' p.pk %}" target="_blank" rel="noopener" class="boton chico secundario">Ver comprobante</a>{% endif %}
-        <form method="post" action="{% url 'cuotas:revisar_pago' p.pk %}">
+        {% if user.puede.editar.cuotas %}<form method="post" action="{% url 'cuotas:revisar_pago' p.pk %}">
           {% csrf_token %}
           <input type="hidden" name="volver" value="{% url 'core:tablero' %}">
           <button type="submit" class="boton chico">Revisado</button>
-        </form>
+        </form>{% endif %}
       </div>
     {% endfor %}
   </div>
@@ -60,7 +60,7 @@
       Sin temporada no se puede inscribir a nadie: un jugador existe en el sistema
       inscripto en una temporada y una categoría.
     </p>
-    <a href="{% url 'core:temporada_nueva' %}" class="boton">Crear la temporada</a>
+    {% if user.puede.editar.temporadas %}<a href="{% url 'core:temporada_nueva' %}" class="boton">Crear la temporada</a>{% endif %}
   </div>
 {% endif %}
 
@@ -268,7 +268,7 @@
 </div>
 {% endif %}
 
-{% if user.es_subcomision and vencimientos %}
+{% if user.puede.ver.institucional and vencimientos %}
 <div class="panel">
   <div class="encabezado-panel">
     <h2>
@@ -344,7 +344,7 @@
   {% empty %}
     <div class="vacio" style="grid-column:1/-1;">
       <p>Todavía no hay categorías cargadas.</p>
-      {% if user.es_subcomision %}<a href="{% url 'core:categoria_nueva' %}" class="boton">Crear la primera</a>{% endif %}
+      {% if user.puede.editar.categorias %}<a href="{% url 'core:categoria_nueva' %}" class="boton">Crear la primera</a>{% endif %}
     </div>
   {% endfor %}
 </div>

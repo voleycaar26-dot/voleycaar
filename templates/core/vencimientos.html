@@ -6,7 +6,7 @@
   Seguro, habilitaciones, cuota federativa, contratos. Un apto médico vencido es un
   problema; la actividad con menores y el seguro caído es otra escala de problema.
 </p>
-<div class="acciones"><a href="{% url 'core:vencimiento_nuevo' %}" class="boton">Nuevo vencimiento</a></div>
+<div class="acciones">{% if user.puede.editar.institucional %}<a href="{% url 'core:vencimiento_nuevo' %}" class="boton">Nuevo vencimiento</a>{% endif %}</div>
 <div class="tabla-scroll">
 <table class="tabla">
   <thead><tr><th>Qué</th><th class="oculto-movil">Tipo</th><th>Vence</th><th class="oculto-movil">Responsable</th><th>Estado</th></tr></thead>

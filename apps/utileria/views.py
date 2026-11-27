@@ -3,7 +3,7 @@ from django.db.models import Q, Sum
 from django.urls import reverse_lazy
 from django.views.generic import CreateView, ListView, UpdateView
 
-from apps.usuarios.mixins import SoloSubcomisionMixin
+from apps.usuarios.mixins import con_permiso
 
 from .models import Articulo
 
@@ -81,7 +81,7 @@ CAMPOS = [
 ]
 
 
-class ArticuloCreateView(SoloSubcomisionMixin, CreateView):
+class ArticuloCreateView(con_permiso("utileria"), CreateView):
     model = Articulo
     template_name = "core/form.html"
     fields = CAMPOS
@@ -89,7 +89,7 @@ class ArticuloCreateView(SoloSubcomisionMixin, CreateView):
     extra_context = {"titulo": "Nuevo artículo"}
 
 
-class ArticuloUpdateView(SoloSubcomisionMixin, UpdateView):
+class ArticuloUpdateView(con_permiso("utileria"), UpdateView):
     model = Articulo
     template_name = "core/form.html"
     fields = CAMPOS

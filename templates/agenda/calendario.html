@@ -15,7 +15,7 @@
     <a href="{% url 'agenda:calendario' %}" class="boton secundario chico">Hoy</a>
   {% endif %}
   <div class="relleno"></div>
-  {% if user.es_subcomision or user.es_profesor %}
+  {% if user.puede.editar.calendario %}
     <a href="{% url 'agenda:nuevo' %}" class="boton chico">Nuevo evento</a>
   {% endif %}
 </div>
@@ -57,7 +57,7 @@
   {% empty %}
     <div class="vacio">
       <p>No hay nada agendado en {{ titulo_mes }}.</p>
-      {% if user.es_subcomision or user.es_profesor %}
+      {% if user.puede.editar.calendario %}
         <a href="{% url 'agenda:nuevo' %}" class="boton">Agendar algo</a>
       {% endif %}
     </div>
@@ -70,6 +70,6 @@
   <span><i class="marca torneo"></i> Torneo</span>
   <span><i class="marca viaje"></i> Viaje</span>
   <span><i class="marca entrenamiento"></i> Entrenamiento</span>
-  {% if user.es_subcomision %}<span><i class="marca vencimiento"></i> Vencimiento</span>{% endif %}
+  {% if user.puede.ver.institucional %}<span><i class="marca vencimiento"></i> Vencimiento</span>{% endif %}
 </div>
 {% endblock %}

@@ -3,8 +3,8 @@
 {% block contenido %}
 <h1>Categorías</h1>
 <p class="subtitulo">{% if temporada_actual %}{{ temporada_actual.nombre }}{% endif %}</p>
-{% if user.es_subcomision %}
-<div class="acciones"><a href="{% url 'core:categoria_nueva' %}" class="boton">Nueva categoría</a></div>
+{% if user.puede.editar.categorias %}
+<div class="acciones">{% if user.puede.editar.categorias %}<a href="{% url 'core:categoria_nueva' %}" class="boton">Nueva categoría</a>{% endif %}</div>
 {% endif %}
 <div class="grilla">
 {% for c in categorias %}
@@ -25,7 +25,7 @@
     </div>
     <div class="acciones" style="margin:12px 0 0;">
       <a href="{% url 'core:categoria' c.pk %}" class="boton chico">Abrir</a>
-      {% if user.es_subcomision %}<a href="{% url 'core:categoria_editar' c.pk %}" class="boton chico secundario">Editar</a>{% endif %}
+      {% if user.puede.editar.categorias %}<a href="{% url 'core:categoria_editar' c.pk %}" class="boton chico secundario">Editar</a>{% endif %}
     </div>
   </div>
 {% empty %}

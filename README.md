@@ -573,3 +573,20 @@ una cuenta de envío. Con Gmail:
 Mientras `EMAIL_HOST` esté vacío, la pantalla avisa que el envío no está
 configurado y que hay que pedirle a la subcomisión que dé de baja la cuenta
 para crearla de nuevo. En la compu, los mails se muestran en la terminal.
+
+### Permisos por usuario y registro de actividad
+
+**Staff** (solo lo ve la administradora del sistema, el superusuario) es donde
+se crean los usuarios de la comisión y se define qué ve cada uno. Para cada
+sección se elige: **No la ve** (no aparece en el menú ni se puede entrar),
+**Ve** (mira sin poder cambiar nada) o **Edita**. El rol tilda los permisos
+típicos como punto de partida. Los profes, además, ven solo a los jugadores de
+sus categorías. El control está centralizado en `apps/usuarios/middleware.py`
+y las secciones en `apps/usuarios/permisos.py`.
+
+Al crear un usuario se le pone una **contraseña provisoria**; la primera vez
+que entra, la app le pide elegir una propia.
+
+**Actividad** (también solo para la administradora) registra quién hizo qué y
+cuándo: cobros, anulaciones, cambios en fichas, descargas de datos sensibles,
+ingresos e intentos fallidos. No se puede borrar desde la app.

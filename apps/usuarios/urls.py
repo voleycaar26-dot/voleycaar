@@ -14,4 +14,6 @@ urlpatterns = [
     path("staff/", views.UsuarioListView.as_view(), name="lista"),
     path("staff/nuevo/", views.UsuarioCreateView.as_view(), name="nuevo"),
     path("staff/<int:pk>/editar/", views.UsuarioUpdateView.as_view(), name="editar"),
+    path("cambiar-clave/", views.CambiarClaveView.as_view(), name="cambiar_clave"),
+    path("actividad/", views.ActividadView.as_view(), name="actividad"),
 ]

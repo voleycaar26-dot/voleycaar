@@ -37,7 +37,7 @@
     {% if user.edita_padron %}
       <a href="{% url 'padron:editar' jugador.pk %}" class="boton secundario chico">Editar datos</a>
     {% endif %}
-    {% if user.ve_datos_clinicos %}
+    {% if user.puede.editar.medico %}
       <a href="{% url 'medico:cargar' jugador.pk %}" class="boton chico">
         {% if ficha %}Renovar apto médico{% else %}Cargar ficha médica{% endif %}
       </a>
@@ -129,7 +129,7 @@
 
 <div class="tarjeta">
   <h3>Apto médico</h3>
-  {% if apto_pendiente and user.ve_datos_clinicos %}
+  {% if apto_pendiente and user.puede.editar.medico %}
     <div class="mensaje warning" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
       <span style="flex:1;">El jugador mandó un certificado desde el portal el {{ apto_pendiente.subido_en|date:"d/m/Y" }}.</span>
       <a href="{% url 'medico:cargar' jugador.pk %}?apto={{ apto_pendiente.pk }}" class="boton chico">Revisar</a>
@@ -230,7 +230,7 @@
       <a href="{% url 'cuotas:libre_deuda' jugador.pk %}" target="_blank" rel="noopener"
          class="boton chico secundario">Certificado de libre deuda (PDF)</a>
     {% endif %}
-    {% if jugador.esta_activa %}
+    {% if jugador.esta_activa and user.puede.editar.cuotas %}
       <a href="{% url 'cuotas:cobrar_varias' jugador.pk %}" class="boton chico">
         {% if cuotas_impagas %}Cobrar varios meses{% else %}Pagar meses por adelantado{% endif %}
       </a>
@@ -244,7 +244,7 @@
         Está al día.
       {% endif %}
     </p>
-    {% if deuda_total %}
+    {% if deuda_total and user.puede.editar.cuotas %}
       <div class="acciones">
         {% if whatsapp_deuda %}
           <a href="{% url 'cuotas:recordar' jugador.pk %}" target="_blank" rel="noopener" class="boton chico secundario">Recordar por WhatsApp</a>
@@ -288,7 +288,7 @@
                 {% if c.estado == 'vencida' %}<div class="ayuda">Venció el {{ c.vencimiento|date:"d/m" }}</div>{% endif %}
               </td>
               <td>
-                {% if not c.exenta and c.saldo > 0 %}
+                {% if user.puede.editar.cuotas and not c.exenta and c.saldo > 0 %}
                   <a href="{% url 'cuotas:pago' c.pk %}" class="boton chico">Cobrar</a>
                 {% else %}
                   <a href="{% url 'cuotas:pago' c.pk %}" class="boton chico secundario">Ver</a>
@@ -305,7 +305,7 @@
 </div>
 {% endif %}
 
-{% if user.es_subcomision %}
+{% if user.puede.editar.padron %}
 <div class="tarjeta">
   <h3>Portal del jugador</h3>
   <a href="{% url 'portal:vista_previa' jugador.pk %}" class="boton chico secundario" style="margin-bottom:10px;">Ver su portal</a>

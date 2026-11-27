@@ -59,11 +59,11 @@
           </td>
           <td>
             {% if f.tiene_telefono %}
-              <a href="{% url 'cuotas:recordar' f.jugador.pk %}" target="_blank" rel="noopener"
+              {% if user.puede.editar.cuotas %}<a href="{% url 'cuotas:recordar' f.jugador.pk %}" target="_blank" rel="noopener"
                  class="boton chico{% if f.reciente %} secundario{% endif %}"
                  {% if f.reciente %}onclick="return confirm('Ya se le avisó {{ f.ultimo.enviado_en|timesince }} atrás. ¿Mandar otro?');"{% endif %}>
                 WhatsApp
-              </a>
+              </a>{% endif %}
             {% else %}
               <a href="{% url 'padron:editar' f.jugador.pk %}" class="boton chico secundario">Cargar teléfono</a>
             {% endif %}

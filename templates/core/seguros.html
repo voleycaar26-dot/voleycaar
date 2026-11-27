@@ -8,7 +8,7 @@
 </p>
 
 <div class="acciones">
-  <a href="{% url 'core:vencimiento_nuevo' %}" class="boton">Cargar un seguro</a>
+  {% if user.puede.editar.institucional %}<a href="{% url 'core:vencimiento_nuevo' %}" class="boton">Cargar un seguro</a>{% endif %}
   <a href="{% url 'core:vencimientos' %}" class="boton secundario">Ver todo lo institucional</a>
 </div>
 
@@ -40,7 +40,7 @@
       <td colspan="6">
         <div class="vacio">
           <p>No hay ningún seguro cargado. Es lo primero que va a preguntar la federación.</p>
-          <a href="{% url 'core:vencimiento_nuevo' %}" class="boton">Cargar el seguro de la actividad</a>
+          {% if user.puede.editar.institucional %}<a href="{% url 'core:vencimiento_nuevo' %}" class="boton">Cargar el seguro de la actividad</a>{% endif %}
         </div>
       </td>
     </tr>

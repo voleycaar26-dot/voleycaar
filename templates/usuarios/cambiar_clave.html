@@ -1,0 +1,23 @@
+{% extends "portal/base.html" %}
+{% block titulo %}Elegí tu contraseña{% endblock %}
+
+{% block contenido %}
+<h1>Elegí tu contraseña</h1>
+<p class="subtitulo">
+  {% if user.debe_cambiar_clave %}Entraste con una contraseña provisoria. Antes de seguir, elegí una propia que solo sepas vos.
+  {% else %}Cambiá tu contraseña.{% endif %}
+</p>
+<form method="post" class="tarjeta" novalidate>
+  {% csrf_token %}
+  {% for e in form.non_field_errors %}<div class="mensaje error">{{ e }}</div>{% endfor %}
+  {% for campo in form %}
+    <div class="campo">
+      <label for="{{ campo.id_for_label }}">{% if forloop.first %}Contraseña actual (la provisoria){% elif forloop.counter == 2 %}Contraseña nueva{% else %}Repetila{% endif %}</label>
+      {{ campo }}
+      {% if forloop.counter == 2 %}<div class="ayuda">Al menos 8 caracteres, no solo números, y que no se parezca a tu nombre ni a tu usuario.</div>{% endif %}
+      {% for e in campo.errors %}<div class="error">{{ e }}</div>{% endfor %}
+    </div>
+  {% endfor %}
+  <button type="submit" class="boton">Guardar contraseña</button>
+</form>
+{% endblock %}

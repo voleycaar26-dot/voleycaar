@@ -28,6 +28,7 @@
         </svg>
         Tablero
       </a>
+      {% if user.puede.ver.padron %}
       <a href="{% url 'padron:lista' %}" {% if seccion == 'padron' %}class="activo"{% endif %}>
         <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
           <circle cx="9" cy="8" r="3.2"/><path d="M2.5 20c0-3.3 2.9-5.3 6.5-5.3s6.5 2 6.5 5.3"/>
@@ -35,6 +36,8 @@
         </svg>
         Padrón
       </a>
+      {% endif %}
+      {% if user.puede.ver.categorias %}
       <a href="{% url 'core:categorias' %}" {% if seccion == 'categorias' %}class="activo"{% endif %}>
         <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
           <circle cx="8.5" cy="8" r="3"/><circle cx="16.5" cy="9.5" r="2.4"/>
@@ -42,6 +45,8 @@
         </svg>
         Categorías
       </a>
+      {% endif %}
+      {% if user.puede.ver.liga %}
       <a href="{% url 'partidos:liga' %}" {% if seccion == 'liga' %}class="activo"{% endif %}>
         <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
           <circle cx="12" cy="12" r="8.5"/><path d="M12 3.5c3 2.8 4.3 5.5 4.3 8.5s-1.3 5.7-4.3 8.5"/>
@@ -49,6 +54,8 @@
         </svg>
         Liga
       </a>
+      {% endif %}
+      {% if user.puede.ver.utileria %}
       <a href="{% url 'utileria:lista' %}" {% if seccion == 'utileria' %}class="activo"{% endif %}>
         <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
           <path d="M3.5 8.5 12 4.5l8.5 4v7L12 19.5l-8.5-4Z"/>
@@ -56,7 +63,8 @@
         </svg>
         Utilería
       </a>
-      {% if user.es_subcomision or user.es_tesoreria %}
+      {% endif %}
+      {% if user.puede.comision %}
       <div class="grupo-nav{% if seccion in secciones_comision %} abierto{% endif %}" id="grupo-comision">
         <button type="button" class="titulo-grupo"
                 aria-expanded="{% if seccion in secciones_comision %}true{% else %}false{% endif %}"
@@ -71,14 +79,16 @@
         </button>
 
         <div class="items-grupo" id="items-comision">
-          {% if user.ve_datos_economicos %}
-          <a href="{% url 'cuotas:lista' %}" {% if seccion == 'cuotas' %}class="activo"{% endif %}>
+          {% if user.puede.ver.cuotas or user.puede.ver.sorteo %}
+          <a href="{% if user.puede.ver.cuotas %}{% url 'cuotas:lista' %}{% else %}{% url 'cuotas:sorteos' %}{% endif %}" {% if seccion == 'cuotas' %}class="activo"{% endif %}>
             <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
               <rect x="2.5" y="6" width="19" height="12.5" rx="2"/>
               <circle cx="12" cy="12.2" r="2.6"/><path d="M6 9.5v5.5M18 9.5v5.5"/>
             </svg>
-            Cobranza
+            {% if user.puede.ver.cuotas %}Cobranza{% else %}Sorteo{% endif %}
           </a>
+          {% endif %}
+          {% if user.puede.ver.caja %}
           <a href="{% url 'administracion:caja' %}" {% if seccion == 'administracion' %}class="activo"{% endif %}>
             <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
               <path d="M3.5 8.5h17v11a1.5 1.5 0 0 1-1.5 1.5H5a1.5 1.5 0 0 1-1.5-1.5Z"/>
@@ -87,7 +97,7 @@
             Administración
           </a>
           {% endif %}
-          {% if user.es_subcomision %}
+          {% if user.puede.ver.institucional %}
           <a href="{% url 'core:vencimientos' %}" {% if seccion == 'institucional' %}class="activo"{% endif %}>
             <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
               <rect x="5" y="3.5" width="14" height="17" rx="2"/><path d="M9 8.5h6M9 12h6M9 15.5h3"/>
@@ -102,6 +112,7 @@
             Seguros
           </a>
           {% endif %}
+          {% if user.puede.ver.reportes %}
           <a href="{% url 'reportes:reportes' %}" {% if seccion == 'reportes' %}class="activo"{% endif %}>
             <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
               <path d="M3.5 20.5h17"/><rect x="5" y="12" width="3.4" height="6.5" rx="1"/>
@@ -109,9 +120,11 @@
             </svg>
             Reportes
           </a>
+          {% endif %}
 
           <div class="separador-grupo"></div>
 
+          {% if user.puede.ver.calendario %}
           <a href="{% url 'agenda:calendario' %}" {% if seccion == 'calendario' %}class="activo"{% endif %}>
             <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
               <rect x="3.5" y="4.5" width="17" height="16" rx="2.2"/>
@@ -119,7 +132,8 @@
             </svg>
             Calendario
           </a>
-          {% if user.es_subcomision %}
+          {% endif %}
+          {% if user.puede.ver.temporadas %}
           <a href="{% url 'core:temporadas' %}" {% if seccion == 'temporadas' %}class="activo"{% endif %}>
             <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
               <rect x="3.5" y="4.5" width="17" height="16" rx="2.2"/>
@@ -127,11 +141,19 @@
             </svg>
             Temporadas
           </a>
+          {% endif %}
+          {% if user.es_duenia %}
           <a href="{% url 'usuarios:lista' %}" {% if seccion == 'staff' %}class="activo"{% endif %}>
             <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
               <path d="M8.5 3.5 4 5.5v4h3v11h10v-11h3v-4l-4.5-2a3.5 3.5 0 0 1-7 0Z"/>
             </svg>
             Staff
+          </a>
+          <a href="{% url 'usuarios:actividad' %}" {% if seccion == 'actividad' %}class="activo"{% endif %}>
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+              <circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>
+            </svg>
+            Actividad
           </a>
           {% endif %}
         </div>
@@ -184,7 +206,7 @@
 
       {% if user.is_authenticated %}
         {% if temporada_actual %}
-        <a href="{% url 'core:temporadas' %}" class="pill-temporada">
+        <a href="{% if user.puede.ver.temporadas %}{% url 'core:temporadas' %}{% else %}#{% endif %}" class="pill-temporada">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
             <rect x="3.5" y="4.5" width="17" height="16" rx="2.2"/><path d="M3.5 9.5h17M8 3v3M16 3v3"/>
           </svg>
@@ -202,7 +224,7 @@
           {% if pendientes %}<span class="cuenta">{{ pendientes }}</span>{% endif %}
         </a>
 
-        <a href="{% url 'usuarios:lista' %}" class="chip-usuario">
+        <a href="{% if user.es_duenia %}{% url 'usuarios:lista' %}{% else %}{% url 'usuarios:cambiar_clave' %}{% endif %}" class="chip-usuario" title="{% if user.es_duenia %}Staff{% else %}Cambiar mi contraseña{% endif %}">
           <span class="foto">{{ user.first_name|first|default:user.username|first|upper }}</span>
           <span class="quien">
             <b>{{ user.get_full_name|default:user.username }}</b>

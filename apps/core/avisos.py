@@ -75,7 +75,7 @@ def avisos(usuario):
     hoy = timezone.localdate()
 
     # --- Lo que mandaron los jugadores desde el portal --------------------
-    if usuario.es_subcomision:
+    if usuario.puede_editar("medico"):
         for a in aptos_pendientes():
             lista.append(_aviso(
                 URGENTE, f"Apto médico de {a.alumno} para aprobar",
@@ -93,7 +93,7 @@ def avisos(usuario):
             ))
 
     # --- Institucional ------------------------------------------------------
-    if usuario.es_subcomision:
+    if usuario.puede_ver("institucional"):
         from apps.core.models import Vencimiento
 
         for v in Vencimiento.objects.filter(resuelto=False):
@@ -107,7 +107,7 @@ def avisos(usuario):
                                     reverse("core:vencimiento_editar", args=[v.pk]), "Ver"))
 
     # --- Aptos médicos ------------------------------------------------------
-    if usuario.es_subcomision or usuario.es_profesor:
+    if usuario.puede_ver("padron"):
         sin, por_vencer = _jugadores_sin_apto(usuario)
         url = f"{reverse('padron:lista')}?medico=faltante"
         if sin:
@@ -141,7 +141,7 @@ def avisos(usuario):
 
         mes = hoy.replace(day=1)
         se_puede, _ = ya_se_puede_sortear(mes)
-        if se_puede and not Sorteo.objects.filter(periodo=mes).exists():
+        if usuario.puede_editar("sorteo") and se_puede and not Sorteo.objects.filter(periodo=mes).exists():
             lista.append(_aviso(
                 ATENCION, f"Ya se puede armar el sorteo de {date_format(mes, 'F').lower()}",
                 "Cerró el día 10: la lista de quienes pagaron al día está completa.",
@@ -149,7 +149,7 @@ def avisos(usuario):
             ))
 
     # --- Recordatorios del calendario ----------------------------------------
-    if usuario.es_subcomision or usuario.es_profesor:
+    if usuario.puede_ver("calendario") or usuario.es_profesor:
         from apps.agenda.models import Recordatorio
 
         for r in Recordatorio.objects.filter(hecho=False, fecha__lte=hoy).order_by("fecha"):

@@ -56,7 +56,7 @@ def calendario(request):
     # El calendario quedó adentro del grupo Comisión, así que se cierra también
     # por URL: esconder el link y dejar la vista abierta no es un permiso.
     # Los recordatorios del tablero siguen siendo de todos, eso no cambia.
-    if not (request.user.es_subcomision or request.user.es_tesoreria):
+    if not request.user.puede_ver("calendario"):
         messages.error(request, "El calendario lo maneja la comisión.")
         return redirect("core:tablero")
 
@@ -106,7 +106,7 @@ def calendario(request):
         )
 
     # Los vencimientos institucionales son del club: los ve la subcomisión.
-    if request.user.es_subcomision:
+    if request.user.puede_ver("institucional"):
         for v in Vencimiento.objects.filter(
             resuelto=False, fecha_vencimiento__gte=primero, fecha_vencimiento__lt=ultimo
         ):
@@ -164,7 +164,7 @@ class PuedeAgendarMixin(LoginRequiredMixin, MensajeSinPermisoMixin):
 
     def test_func(self):
         u = self.request.user
-        return u.es_subcomision or u.es_profesor
+        return u.puede_editar("calendario")
 
 
 CAMPOS = [
@@ -216,7 +216,8 @@ class EventoUpdateView(PuedeAgendarMixin, UpdateView):
 
 
 def _puede_recordar(usuario):
-    return usuario.es_subcomision or usuario.es_profesor
+    # Los recordatorios del tablero los usan también los profes.
+    return usuario.puede_editar("calendario") or usuario.es_profesor
 
 
 @login_required

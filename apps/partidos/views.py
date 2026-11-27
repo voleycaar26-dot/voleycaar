@@ -83,8 +83,7 @@ class EquipoListView(LoginRequiredMixin, ListView):
                 "categorias": categorias_permitidas(self.request.user).order_by(
                     "-temporada__anio", "orden", "nombre"
                 ),
-                "puede_armar": self.request.user.es_subcomision
-                or self.request.user.es_profesor,
+                "puede_armar": self.request.user.puede_editar("liga"),
             }
         )
         return ctx
@@ -94,7 +93,7 @@ class EquipoListView(LoginRequiredMixin, ListView):
 def equipo_nuevo(request):
     """Armar un equipo: se elige la categoría y se le pone nombre."""
     categorias = categorias_visibles(request.user)
-    if not (request.user.es_subcomision or request.user.es_profesor):
+    if not request.user.puede_editar("liga"):
         messages.error(request, "Los equipos los arman la subcomisión y los profesores.")
         return redirect("partidos:liga")
 
@@ -136,7 +135,7 @@ def equipo(request, pk):
                 "numero"
             ),
             "partidos": equipo.partidos.all(),
-            "editable": puede_tomar(request.user, equipo.categoria),
+            "editable": puede_tomar(request.user, equipo.categoria, "liga"),
         },
     )
 
@@ -150,7 +149,7 @@ def plantel(request, pk):
     no va a los partidos no se le entrega camiseta.
     """
     equipo = get_object_or_404(equipos_permitidos(request.user), pk=pk)
-    editable = puede_tomar(request.user, equipo.categoria)
+    editable = puede_tomar(request.user, equipo.categoria, "liga")
 
     inscripciones = (
         Inscripcion.objects.filter(categoria=equipo.categoria, activa=True, compite=True)
@@ -236,7 +235,7 @@ def plantel(request, pk):
 def partido_nuevo(request, pk):
     """Cargar un partido del equipo: fecha, horario y locación."""
     equipo = get_object_or_404(equipos_permitidos(request.user), pk=pk)
-    if not puede_tomar(request.user, equipo.categoria):
+    if not puede_tomar(request.user, equipo.categoria, "liga"):
         messages.error(request, "Los partidos los cargan la subcomisión y el profesor de la categoría.")
         return redirect("partidos:equipo", pk=equipo.pk)
 
@@ -273,7 +272,7 @@ def partido_borrar(request, pk):
     partido = get_object_or_404(
         Partido.objects.filter(equipo__in=equipos_permitidos(request.user)), pk=pk
     )
-    if request.method == "POST" and puede_tomar(request.user, partido.equipo.categoria):
+    if request.method == "POST" and puede_tomar(request.user, partido.equipo.categoria, "liga"):
         equipo_pk = partido.equipo_id
         partido.delete()
         messages.success(request, "Partido borrado.")

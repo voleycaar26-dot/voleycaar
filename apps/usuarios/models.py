@@ -50,6 +50,11 @@ class Usuario(AbstractUser):
     )
     fecha_alta = models.DateField("fecha de alta", auto_now_add=True)
 
+    # Qué ve y qué edita, sección por sección (ver apps/usuarios/permisos.py).
+    permisos = models.JSONField("permisos", default=dict, blank=True)
+    # Con contraseña provisoria: al entrar la primera vez tiene que cambiarla.
+    debe_cambiar_clave = models.BooleanField("debe cambiar la contraseña", default=False)
+
     # Solo para el rol jugador: de qué ficha del padrón es esta cuenta. Un
     # jugador tiene una sola cuenta, y una cuenta es de un solo jugador.
     jugador = models.OneToOneField(
@@ -69,6 +74,16 @@ class Usuario(AbstractUser):
     def __str__(self):
         nombre = self.get_full_name().strip()
         return nombre or self.username
+
+    def save(self, *args, **kwargs):
+        # Un usuario que se crea sin definir permisos (por ejemplo desde el
+        # panel técnico) arranca con los típicos de su rol. Si se definieron
+        # en Staff, aunque sea todo "nada", se respetan.
+        if not self.permisos and self.rol != Rol.JUGADOR:
+            from .permisos import plantilla
+
+            self.permisos = plantilla(self.rol)
+        super().save(*args, **kwargs)
 
     # -- Permisos de negocio ------------------------------------------------
     # Se consultan desde vistas y templates. Concentrarlos acá evita repartir
@@ -90,6 +105,49 @@ class Usuario(AbstractUser):
         # siempre subcomisión.
         return self.rol == Rol.PROFESOR and not self.is_superuser
 
+    # -- Permisos por sección ----------------------------------------------
+
+    def nivel(self, seccion):
+        """'nada', 'ver' o 'editar' para esa sección."""
+        from .permisos import EDITAR, NADA
+
+        if self.is_superuser:
+            return EDITAR
+        if self.rol == Rol.JUGADOR or not self.is_active:
+            return NADA
+        return (self.permisos or {}).get(seccion, NADA)
+
+    def puede_ver(self, seccion):
+        return self.nivel(seccion) in ("ver", "editar")
+
+    def puede_editar(self, seccion):
+        return self.nivel(seccion) == "editar"
+
+    @property
+    def puede(self):
+        from .permisos import Puede
+
+        return Puede(self)
+
+    @property
+    def resumen_permisos(self):
+        """'Edita: Cobranza, Caja · Ve: Padrón' para la lista de Staff."""
+        from .permisos import EDITAR, SECCIONES, VER
+
+        edita = [n for c, n, _ in SECCIONES if self.nivel(c) == EDITAR]
+        ve = [n for c, n, _ in SECCIONES if self.nivel(c) == VER]
+        partes = []
+        if edita:
+            partes.append("Edita: " + ", ".join(edita))
+        if ve:
+            partes.append("Ve: " + ", ".join(ve))
+        return " · ".join(partes)
+
+    @property
+    def es_duenia(self):
+        """La dueña del sistema: maneja usuarios, permisos y ve la actividad."""
+        return self.is_superuser
+
     @property
     def es_jugador(self):
         """Cuenta del portal: ve solo lo suyo y no entra al resto de la app."""
@@ -97,18 +155,55 @@ class Usuario(AbstractUser):
 
     @property
     def ve_datos_economicos(self):
-        """Cuotas, pagos, caja. El profesor queda afuera a propósito."""
-        return self.es_subcomision or self.es_tesoreria
+        """Cuotas, pagos, recibos: según su permiso de Cobranza."""
+        return self.puede_ver("cuotas")
 
     @property
     def ve_datos_clinicos(self):
-        """Alergias, medicación, antecedentes. Solo subcomisión."""
-        return self.es_subcomision
+        """Alergias, medicación, antecedentes: según su permiso de Datos médicos."""
+        return self.puede_ver("medico")
 
     @property
     def edita_padron(self):
-        return self.es_subcomision
+        return self.puede_editar("padron")
 
     @property
     def carga_asistencia(self):
-        return self.es_subcomision or self.es_profesor
+        return self.puede_editar("asistencia")
+
+
+class Actividad(models.Model):
+    """
+    Qué hizo cada usuario: cada cambio que guarda, cada descarga de datos
+    sensibles, cada ingreso (y los intentos fallidos). Lo ve solo la dueña del
+    sistema y no se puede editar ni borrar desde la app.
+    """
+
+    class Tipo(models.TextChoices):
+        INGRESO = "ingreso", "Entró"
+        INGRESO_FALLIDO = "fallido", "Intento de ingreso fallido"
+        SALIDA = "salida", "Salió"
+        CAMBIO = "cambio", "Cambio"
+        DESCARGA = "descarga", "Descarga"
+        SIN_PERMISO = "sin_permiso", "Intentó entrar sin permiso"
+
+    cuando = models.DateTimeField("cuándo", auto_now_add=True, db_index=True)
+    usuario = models.ForeignKey(
+        Usuario, on_delete=models.SET_NULL, null=True, blank=True,
+        related_name="actividad", verbose_name="usuario",
+    )
+    # El nombre se guarda aparte: si el usuario se borra, el registro queda.
+    quien = models.CharField("quién", max_length=150)
+    tipo = models.CharField("tipo", max_length=12, choices=Tipo.choices, db_index=True)
+    accion = models.CharField("qué hizo", max_length=200)
+    detalle = models.CharField("sobre qué", max_length=250, blank=True)
+    ruta = models.CharField("dirección", max_length=250, blank=True)
+    ip = models.GenericIPAddressField("IP", null=True, blank=True)
+
+    class Meta:
+        verbose_name = "actividad"
+        verbose_name_plural = "actividad"
+        ordering = ["-cuando"]
+
+    def __str__(self):
+        return f"{self.cuando:%d/%m/%Y %H:%M} · {self.quien} · {self.accion}"

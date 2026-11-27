@@ -37,7 +37,7 @@ def _rango(anio, mes):
 
 
 def _puede(usuario):
-    return usuario.ve_datos_economicos
+    return usuario.puede_ver("caja")
 
 
 @login_required
@@ -289,7 +289,7 @@ def copia_seguridad(request):
     Descarga un archivo con todos los datos. Solo la subcomisión: adentro hay
     datos de salud de menores, DNI y teléfonos, igual que en el padrón.
     """
-    if not request.user.es_subcomision:
+    if not request.user.es_duenia:
         messages.error(request, "La copia de seguridad la baja solo la subcomisión.")
         return redirect("core:tablero")
 

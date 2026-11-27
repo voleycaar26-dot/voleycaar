@@ -22,7 +22,7 @@ from ._comun import _mes, _sin_permiso
 
 
 def _puede_ver_sorteos(request):
-    return request.user.ve_datos_economicos
+    return request.user.puede_ver("sorteo")
 
 
 @login_required

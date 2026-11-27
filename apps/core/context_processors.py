@@ -20,6 +20,7 @@ SECCIONES = [
     ("/seguros/", "seguros"),
     ("/temporadas/", "temporadas"),
     ("/staff/", "staff"),
+    ("/actividad/", "actividad"),
 ]
 
 
@@ -34,6 +35,7 @@ SECCIONES_COMISION = {
     "seguros",
     "temporadas",
     "staff",
+    "actividad",
 }
 
 

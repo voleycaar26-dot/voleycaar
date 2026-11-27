@@ -7,7 +7,7 @@
   Qué tiene el club y en qué estado. {{ total_unidades }} unidad{{ total_unidades|pluralize:"es" }} en uso.
 </p>
 
-{% if user.es_subcomision %}
+{% if user.puede.editar.utileria %}
 <div class="acciones">
   <a href="{% url 'utileria:nuevo' %}" class="boton">Agregar artículo</a>
 </div>
@@ -42,7 +42,7 @@
       <tbody>
       {% for a in a_revisar %}
         <tr>
-          <td>{% if user.es_subcomision %}<a href="{% url 'utileria:editar' a.pk %}">{{ a.nombre }}</a>{% else %}{{ a.nombre }}{% endif %}</td>
+          <td>{% if user.puede.editar.utileria %}<a href="{% url 'utileria:editar' a.pk %}">{{ a.nombre }}</a>{% else %}{{ a.nombre }}{% endif %}</td>
           <td>{{ a.cantidad }}</td>
           <td><span class="semaforo {% if a.estado == 'reparar' %}vencida{% else %}por_vencer{% endif %}">{{ a.get_estado_display }}</span></td>
           <td class="oculto-movil">{{ a.ubicacion|default:"—" }}</td>
@@ -85,7 +85,7 @@
         <th>Estado</th>
         <th class="oculto-movil">Dónde está</th>
         <th class="oculto-movil">Categoría</th>
-        {% if user.es_subcomision %}<th></th>{% endif %}
+        {% if user.puede.editar.utileria %}<th></th>{% endif %}
       </tr>
     </thead>
     <tbody>
@@ -110,7 +110,7 @@
         </td>
         <td class="oculto-movil">{{ a.ubicacion|default:"—" }}</td>
         <td class="oculto-movil">{{ a.categoria.nombre|default:"Del club" }}</td>
-        {% if user.es_subcomision %}
+        {% if user.puede.editar.utileria %}
           <td><a href="{% url 'utileria:editar' a.pk %}" class="boton chico secundario">Editar</a></td>
         {% endif %}
       </tr>
@@ -122,7 +122,7 @@
               {% if buscado or filtro_tipo %}No hay artículos que coincidan con el filtro.
               {% else %}Todavía no hay nada cargado en la utilería.{% endif %}
             </p>
-            {% if user.es_subcomision and not buscado and not filtro_tipo %}
+            {% if user.puede.editar.utileria and not buscado and not filtro_tipo %}
               <a href="{% url 'utileria:nuevo' %}" class="boton">Cargar el primero</a>
             {% endif %}
           </div>

@@ -84,8 +84,8 @@ def vista_previa(request, alumno_pk):
 
     if not request.user.is_authenticated:
         return redirect(f"/entrar/?next={request.path}")
-    if not request.user.es_subcomision:
-        messages.error(request, "La vista previa del portal es para la subcomisión.")
+    if not (request.user.puede_ver("padron") and request.user.puede_ver("cuotas")):
+        messages.error(request, "La vista previa del portal pide ver el Padrón y la Cobranza.")
         return redirect("core:tablero")
     jugador = get_object_or_404(Alumno, pk=alumno_pk)
     contexto = _contexto_inicio(jugador)
@@ -262,7 +262,7 @@ def desvincular(request, alumno_pk):
     from apps.padron.models import Alumno
     from apps.usuarios.models import Usuario
 
-    if not request.user.es_subcomision:
+    if not request.user.puede_editar("padron"):
         return redirect("core:tablero")
     jugador = get_object_or_404(Alumno, pk=alumno_pk)
     cuenta = Usuario.objects.filter(jugador=jugador).first()

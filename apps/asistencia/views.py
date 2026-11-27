@@ -41,14 +41,17 @@ def categorias_visibles(usuario):
     return qs.order_by("orden", "nombre")
 
 
-def puede_tomar(usuario, categoria):
+def puede_tomar(usuario, categoria, seccion="asistencia"):
     """
-    Toma asistencia la subcomisión, y el profesor solo en sus categorías.
-    Tesorería mira pero no toca: la asistencia no es un dato económico.
+    Si puede modificar algo de esa categoría en la sección (asistencia o liga):
+    hace falta el permiso de editar, y el profesor, además, solo en sus
+    categorías.
     """
-    if usuario.es_subcomision:
-        return True
-    return usuario.es_profesor and categoria.profesor_id == usuario.pk
+    if not usuario.puede_editar(seccion):
+        return False
+    if usuario.es_profesor:
+        return categoria.profesor_id == usuario.pk
+    return True
 
 
 def horario_del_dia(categoria, fecha):

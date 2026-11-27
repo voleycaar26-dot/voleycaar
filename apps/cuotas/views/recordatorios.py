@@ -22,7 +22,7 @@ def recordar(request, alumno_pk):
     le escribió y cuándo: si no, dos personas de la comisión le mandan el
     mismo mensaje a la misma madre el mismo día.
     """
-    if not request.user.ve_datos_economicos:
+    if not request.user.puede_editar("cuotas"):
         return _sin_permiso(request)
     jugador = get_object_or_404(Alumno, pk=alumno_pk)
     impagas = list(Cuota.objects.impagas().filter(inscripcion__alumno=jugador).order_by("periodo"))

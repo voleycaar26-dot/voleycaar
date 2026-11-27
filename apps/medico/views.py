@@ -52,7 +52,7 @@ def cargar_ficha(request, alumno_pk):
     """Alta o renovación del apto médico. Solo subcomisión."""
     jugador = get_object_or_404(Alumno, pk=alumno_pk)
 
-    if not request.user.ve_datos_clinicos:
+    if not request.user.puede_editar("medico"):
         messages.error(
             request,
             "Los datos clínicos son información sensible de menores y solo los "
@@ -209,7 +209,7 @@ def ver_apto_enviado(request, pk):
 @require_POST
 def rechazar_apto(request, pk):
     enviado = get_object_or_404(AptoEnviado.objects.select_related("alumno"), pk=pk)
-    if not request.user.ve_datos_clinicos:
+    if not request.user.puede_editar("medico"):
         return redirect("core:tablero")
     motivo = request.POST.get("motivo", "").strip()[:200]
     if not motivo:

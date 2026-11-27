@@ -1,2 +1,91 @@
-{% extends "core/form.html" %}
-{% block titulo %}Alta de usuario{% endblock %}
+{% extends "base.html" %}
+{% block titulo %}{{ titulo }}{% endblock %}
+
+{% block contenido %}
+<div class="acciones"><a href="{% url 'usuarios:lista' %}" class="boton secundario chico">← Staff</a></div>
+<h1>{{ titulo }}</h1>
+{% if object.is_superuser %}
+  <div class="mensaje info">Es administrador del sistema: ve y edita todo. Sus permisos no se cambian desde acá.</div>
+{% endif %}
+
+<form method="post" novalidate>
+  {% csrf_token %}
+  {% for e in form.non_field_errors %}<div class="mensaje error">{{ e }}</div>{% endfor %}
+
+  <div class="tarjeta">
+    <h3>Datos</h3>
+    <div class="fila">
+      {% for campo in form.campos_datos %}
+        {% if campo.name == "habilitado" %}
+          <div class="campo-check">{{ campo }} <label for="{{ campo.id_for_label }}">Puede entrar (si lo destildás, queda bloqueado)</label></div>
+        {% else %}
+          <div class="campo">
+            <label for="{{ campo.id_for_label }}">{{ campo.label }}</label>
+            {{ campo }}
+            {% if campo.help_text %}<div class="ayuda">{{ campo.help_text }}</div>{% endif %}
+            {% for e in campo.errors %}<div class="error">{{ e }}</div>{% endfor %}
+          </div>
+        {% endif %}
+      {% endfor %}
+    </div>
+    <div class="campo">
+      <label for="{{ form.clave_provisoria.id_for_label }}">{{ form.clave_provisoria.label }}</label>
+      {{ form.clave_provisoria }}
+      <div class="ayuda">{{ form.clave_provisoria.help_text }} Al menos 8 caracteres, no solo números.</div>
+      {% for e in form.clave_provisoria.errors %}<div class="error">{{ e }}</div>{% endfor %}
+    </div>
+  </div>
+
+  {% if not object.is_superuser %}
+  <div class="tarjeta">
+    <div class="encabezado-panel" style="margin-bottom:4px;">
+      <h3 style="margin:0;">Qué puede ver y hacer</h3>
+      <div class="relleno"></div>
+      <button type="button" class="boton chico secundario" id="aplicar-plantilla">Poner los típicos del rol</button>
+    </div>
+    <p class="ayuda" style="margin-top:0;">
+      <b>No la ve:</b> no le aparece en el menú ni puede entrar. <b>Ve:</b> mira pero no puede cambiar nada.
+      <b>Edita:</b> ve y modifica. Los profes ven solo a los jugadores de sus categorías.
+    </p>
+    <div class="tabla-scroll">
+      <table class="tabla permisos">
+        <thead><tr><th>Sección</th><th>No la ve</th><th>Ve</th><th>Edita</th></tr></thead>
+        <tbody>
+          {% for campo in form.campos_permisos %}
+            <tr>
+              <td><b>{{ campo.label }}</b><div class="ayuda">{{ campo.help_text }}</div></td>
+              {% for opcion in campo %}
+                <td class="opcion"><label title="{{ opcion.choice_label }}">{{ opcion.tag }}</label></td>
+              {% endfor %}
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {% endif %}
+
+  <div class="acciones">
+    <button type="submit" class="boton">Guardar</button>
+    <a href="{% url 'usuarios:lista' %}" class="boton secundario">Cancelar</a>
+  </div>
+</form>
+
+{{ plantillas|json_script:"plantillas" }}
+<script>
+  (function () {
+    var plantillas = JSON.parse(document.getElementById('plantillas').textContent);
+    var rol = document.getElementById('id_rol');
+    var boton = document.getElementById('aplicar-plantilla');
+    function aplicar() {
+      var p = plantillas[rol.value] || {};
+      Object.keys(p).forEach(function (seccion) {
+        var radio = document.querySelector('input[name="perm_' + seccion + '"][value="' + p[seccion] + '"]');
+        if (radio) radio.checked = true;
+      });
+    }
+    if (boton) boton.addEventListener('click', aplicar);
+    {% if not object %}if (rol) rol.addEventListener('change', aplicar);{% endif %}
+  })();
+</script>
+{% endblock %}

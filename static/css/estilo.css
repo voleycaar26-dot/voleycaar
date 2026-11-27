@@ -1187,3 +1187,7 @@ body.portal { min-height: 100vh; }
 .fila-pendiente .que { flex: 1 1 200px; }
 .fila-pendiente .que .ayuda { display: block; margin: 2px 0 0; }
 .fila-pendiente form { margin: 0; }
+
+/* --- Permisos por usuario ------------------------------------------------ */
+table.permisos td.opcion { text-align: center; width: 90px; }
+table.permisos td.opcion input { width: 20px; height: 20px; accent-color: var(--celeste); cursor: pointer; }

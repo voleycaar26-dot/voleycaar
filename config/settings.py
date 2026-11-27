@@ -108,6 +108,8 @@ MIDDLEWARE = [
     "allauth.account.middleware.AccountMiddleware",
     "apps.core.middleware.TemporadaActivaMiddleware",
     "apps.portal.middleware.SoloPortalMiddleware",
+    "apps.usuarios.middleware.PermisosMiddleware",
+    "apps.usuarios.middleware.ActividadMiddleware",
 ]
 
 ROOT_URLCONF = "config.urls"

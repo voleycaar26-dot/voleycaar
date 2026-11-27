@@ -9,10 +9,10 @@
 </p>
 
 <div class="acciones">
-  <a href="{% url 'cuotas:generar' %}" class="boton">Emitir cuotas del mes</a>
+  {% if user.puede.editar.cuotas %}<a href="{% url 'cuotas:generar' %}" class="boton">Emitir cuotas del mes</a>{% endif %}
   <a href="?estado=vencida" class="boton secundario">Ver solo las vencidas</a>
-  <a href="{% url 'cuotas:recordatorios' %}" class="boton secundario">Recordar deudas por WhatsApp</a>
-  <a href="{% url 'cuotas:sorteos' %}" class="boton secundario">Sorteo del mes</a>
+  {% if user.puede.editar.cuotas %}<a href="{% url 'cuotas:recordatorios' %}" class="boton secundario">Recordar deudas por WhatsApp</a>{% endif %}
+  {% if user.puede.ver.sorteo %}<a href="{% url 'cuotas:sorteos' %}" class="boton secundario">Sorteo del mes</a>{% endif %}
 </div>
 
 <div class="grilla" style="margin-bottom:20px;">
@@ -118,7 +118,7 @@
           {% if c.estado == 'vencida' %}<div class="ayuda">Venció el {{ c.vencimiento|date:"d/m" }}</div>{% endif %}
         </td>
         <td>
-          {% if not c.exenta and c.saldo > 0 %}
+          {% if user.puede.editar.cuotas and not c.exenta and c.saldo > 0 %}
             <div class="acciones" style="margin:0;flex-wrap:nowrap;">
               <a href="{% url 'cuotas:pago' c.pk %}" class="boton chico">Cobrar</a>
               {% if c.varias %}
@@ -149,7 +149,7 @@
                 Todavía no hay cuotas emitidas.
               {% endif %}
             </p>
-            <a href="{% url 'cuotas:generar' %}" class="boton">Emitir las del mes</a>
+            {% if user.puede.editar.cuotas %}<a href="{% url 'cuotas:generar' %}" class="boton">Emitir las del mes</a>{% endif %}
           </div>
         </td>
       </tr>

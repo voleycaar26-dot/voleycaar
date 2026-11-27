@@ -12,7 +12,7 @@ from django.views.generic import (
 from apps.agenda.models import Recordatorio
 from apps.medico.models import FichaMedica
 from apps.padron.models import Alumno, Inscripcion
-from apps.usuarios.mixins import SoloSubcomisionMixin
+from apps.usuarios.mixins import con_permiso
 
 from .models import Categoria, Temporada, Vencimiento
 
@@ -86,20 +86,20 @@ class TableroView(LoginRequiredMixin, TemplateView):
                 # Los pendientes van al tablero; los hechos quedan en su pantalla.
                 "recordatorios": Recordatorio.objects.filter(hecho=False)[:8],
                 "recordatorios_pendientes": Recordatorio.objects.filter(hecho=False).count(),
-                "puede_recordar": usuario.es_subcomision or usuario.es_profesor,
+                "puede_recordar": usuario.puede_editar("calendario") or usuario.es_profesor,
             }
         )
         # Lo que cargan los jugadores desde el portal y espera a alguien.
         from .avisos import aptos_pendientes, pagos_sin_revisar
 
-        if usuario.es_subcomision:
+        if usuario.puede_editar("medico"):
             ctx["aptos_enviados"] = list(aptos_pendientes())
         if usuario.ve_datos_economicos:
             ctx["pagos_portal"] = list(pagos_sin_revisar())
         return ctx
 
 
-class TemporadaListView(SoloSubcomisionMixin, ListView):
+class TemporadaListView(con_permiso("temporadas", "ver"), ListView):
     model = Temporada
     template_name = "core/temporadas.html"
     context_object_name = "temporadas"
@@ -112,7 +112,7 @@ class TemporadaListView(SoloSubcomisionMixin, ListView):
         )
 
 
-class TemporadaCreateView(SoloSubcomisionMixin, CreateView):
+class TemporadaCreateView(con_permiso("temporadas"), CreateView):
     model = Temporada
     template_name = "core/form.html"
     fields = ["nombre", "anio", "fecha_inicio", "fecha_fin", "activa", "observaciones"]
@@ -120,7 +120,7 @@ class TemporadaCreateView(SoloSubcomisionMixin, CreateView):
     extra_context = {"titulo": "Nueva temporada"}
 
 
-class TemporadaUpdateView(SoloSubcomisionMixin, UpdateView):
+class TemporadaUpdateView(con_permiso("temporadas"), UpdateView):
     model = Temporada
     template_name = "core/form.html"
     fields = ["nombre", "anio", "fecha_inicio", "fecha_fin", "activa", "cerrada", "observaciones"]
@@ -191,7 +191,7 @@ class CategoriaDetailView(LoginRequiredMixin, DetailView):
         return ctx
 
 
-class CategoriaCreateView(SoloSubcomisionMixin, CreateView):
+class CategoriaCreateView(con_permiso("categorias"), CreateView):
     model = Categoria
     template_name = "core/form.html"
     fields = [
@@ -208,7 +208,7 @@ class CategoriaCreateView(SoloSubcomisionMixin, CreateView):
     extra_context = {"titulo": "Nueva categoría"}
 
 
-class CategoriaUpdateView(SoloSubcomisionMixin, UpdateView):
+class CategoriaUpdateView(con_permiso("categorias"), UpdateView):
     model = Categoria
     template_name = "core/form.html"
     fields = [
@@ -225,13 +225,13 @@ class CategoriaUpdateView(SoloSubcomisionMixin, UpdateView):
     extra_context = {"titulo": "Editar categoría"}
 
 
-class VencimientoListView(SoloSubcomisionMixin, ListView):
+class VencimientoListView(con_permiso("institucional", "ver"), ListView):
     model = Vencimiento
     template_name = "core/vencimientos.html"
     context_object_name = "vencimientos"
 
 
-class SeguroListView(SoloSubcomisionMixin, ListView):
+class SeguroListView(con_permiso("institucional", "ver"), ListView):
     """
     Los seguros, en su propia pantalla.
 
@@ -251,7 +251,7 @@ class SeguroListView(SoloSubcomisionMixin, ListView):
         )
 
 
-class VencimientoCreateView(SoloSubcomisionMixin, CreateView):
+class VencimientoCreateView(con_permiso("institucional"), CreateView):
     model = Vencimiento
     template_name = "core/form.html"
     fields = [
@@ -267,7 +267,7 @@ class VencimientoCreateView(SoloSubcomisionMixin, CreateView):
     extra_context = {"titulo": "Nuevo vencimiento"}
 
 
-class VencimientoUpdateView(SoloSubcomisionMixin, UpdateView):
+class VencimientoUpdateView(con_permiso("institucional"), UpdateView):
     model = Vencimiento
     template_name = "core/form.html"
     fields = [

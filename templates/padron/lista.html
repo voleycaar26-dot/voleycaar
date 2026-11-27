@@ -10,7 +10,7 @@
     <a href="{% url 'padron:nueva' %}" class="boton">Nuevo jugador</a>
     <a href="{% url 'padron:importar' %}" class="boton secundario">Importar CSV</a>
   {% endif %}
-  {% if user.es_subcomision %}
+  {% if user.puede.editar.padron %}
     <a href="{% url 'padron:exportar' %}" class="boton secundario">Exportar</a>
   {% endif %}
   <a href="{% url 'medico:faltantes' %}" class="boton naranja" target="_blank" rel="noopener">

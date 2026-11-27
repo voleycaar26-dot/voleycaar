@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block titulo %}Actividad{% endblock %}
+
+{% block contenido %}
+<div class="acciones"><a href="{% url 'usuarios:lista' %}" class="boton secundario chico">← Staff</a></div>
+<h1>Actividad</h1>
+<p class="subtitulo">
+  Qué hizo cada usuario: lo que guardó, lo que descargó y cuándo entró. Lo ves solo vos y no se puede borrar.
+</p>
+
+<form method="get" class="filtros">
+  <div class="campo">
+    <label for="usuario">Usuario</label>
+    <select name="usuario" id="usuario">
+      <option value="">Todos</option>
+      {% for u in usuarios %}
+        <option value="{{ u.pk }}" {% if filtros.usuario == u.pk|stringformat:"s" %}selected{% endif %}>
+          {{ u.get_full_name|default:u.username }}{% if u.rol == 'jugador' %} (jugador){% endif %}
+        </option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="campo">
+    <label for="tipo">Tipo</label>
+    <select name="tipo" id="tipo">
+      <option value="">Todo</option>
+      {% for valor, nombre in tipos %}<option value="{{ valor }}" {% if filtros.tipo == valor %}selected{% endif %}>{{ nombre }}</option>{% endfor %}
+    </select>
+  </div>
+  <div class="campo"><label for="desde">Desde</label><input type="date" name="desde" id="desde" value="{{ filtros.desde|default:"" }}"></div>
+  <div class="campo"><label for="hasta">Hasta</label><input type="date" name="hasta" id="hasta" value="{{ filtros.hasta|default:"" }}"></div>
+  <div class="campo"><label for="q">Buscar</label><input type="text" name="q" id="q" value="{{ filtros.q|default:"" }}" placeholder="Jugador, acción…"></div>
+  <button type="submit" class="boton secundario">Filtrar</button>
+</form>
+
+<div class="tabla-scroll">
+  <table class="tabla">
+    <thead><tr><th>Cuándo</th><th>Quién</th><th>Qué hizo</th><th>Sobre qué</th><th class="oculto-movil">IP</th></tr></thead>
+    <tbody>
+      {% for r in registros %}
+        <tr>
+          <td style="white-space:nowrap;">{{ r.cuando|date:"d/m/Y H:i" }}</td>
+          <td>{% if r.usuario %}{{ r.usuario.get_full_name|default:r.quien }}{% else %}{{ r.quien }}{% endif %}</td>
+          <td>
+            {% if r.tipo == 'fallido' or r.tipo == 'sin_permiso' %}<span class="semaforo vencida">{{ r.accion }}</span>
+            {% elif r.tipo == 'descarga' %}<span class="semaforo por_vencer">{{ r.accion }}</span>
+            {% else %}{{ r.accion }}{% endif %}
+          </td>
+          <td>{{ r.detalle|default:"—" }}</td>
+          <td class="oculto-movil ayuda">{{ r.ip|default:"" }}</td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="5" style="color:var(--texto-suave);">No hay actividad con esos filtros.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+{% if is_paginated %}
+  <div class="acciones" style="margin-top:12px;">
+    {% if page_obj.has_previous %}<a href="?{{ filtros_url }}&page={{ page_obj.previous_page_number }}" class="boton chico secundario">← Más nuevos</a>{% endif %}
+    <span class="ayuda">Página {{ page_obj.number }} de {{ page_obj.paginator.num_pages }}</span>
+    {% if page_obj.has_next %}<a href="?{{ filtros_url }}&page={{ page_obj.next_page_number }}" class="boton chico secundario">Más viejos →</a>{% endif %}
+  </div>
+{% endif %}
+{% endblock %}

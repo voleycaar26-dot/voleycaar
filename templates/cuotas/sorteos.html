@@ -63,6 +63,7 @@
       {% endif %}
     </div>
   {% elif participantes %}
+    {% if user.puede.editar.sorteo %}
     <form method="post" action="{% url 'cuotas:armar_sorteo' %}" class="tarjeta"
           onsubmit="return confirm('Se reparten los números entre {{ participantes|length }} participante{{ participantes|length|pluralize }} y la lista queda fija. ¿Armar?');">
       {% csrf_token %}
@@ -90,6 +91,9 @@
         en el entrenamiento). Ninguno de los dos pasos se puede rehacer.
       </p>
     </form>
+    {% else %}
+      <div class="mensaje info">Tenés permiso para ver el sorteo, no para armarlo.</div>
+    {% endif %}
   {% else %}
     <div class="mensaje warning">Nadie pagó al día la cuota de {{ periodo|date:"F"|lower }}: no hay a quién sortear.</div>
   {% endif %}

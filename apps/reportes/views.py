@@ -220,7 +220,7 @@ def _contexto(request):
 
 @login_required
 def reportes(request):
-    if not (request.user.es_subcomision or request.user.es_tesoreria):
+    if not request.user.puede_ver("reportes"):
         messages.error(request, "Los reportes los ven la subcomisión y tesorería.")
         return redirect("core:tablero")
     return render(request, "reportes/reportes.html", _contexto(request))
@@ -229,7 +229,7 @@ def reportes(request):
 @login_required
 def reportes_pdf(request):
     """El mismo reporte en papel, para llevar a la reunión de comisión."""
-    if not (request.user.es_subcomision or request.user.es_tesoreria):
+    if not request.user.puede_ver("reportes"):
         messages.error(request, "Los reportes los ven la subcomisión y tesorería.")
         return redirect("core:tablero")
 

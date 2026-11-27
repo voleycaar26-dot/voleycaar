@@ -13,7 +13,7 @@ from django.views.decorators.http import require_POST
 from django.views.generic import CreateView, DetailView, ListView, UpdateView
 
 from apps.core.models import Categoria, Temporada
-from apps.usuarios.mixins import SoloSubcomisionMixin
+from apps.usuarios.mixins import con_permiso
 
 from .forms import AlumnoForm, ImportarCSVForm, InscripcionForm, TutorFormSet
 from .importador import procesar_csv
@@ -115,11 +115,13 @@ class AlumnoDetailView(LoginRequiredMixin, DetailView):
             "categoria", "categoria__temporada"
         ).order_by("-categoria__temporada__anio")
         ctx["form_inscripcion"] = InscripcionForm()
-        if self.request.user.es_subcomision:
-            from apps.medico.models import AptoEnviado
+        if self.request.user.puede_editar("padron"):
             from apps.usuarios.models import Usuario
 
             ctx["cuenta_portal"] = Usuario.objects.filter(jugador=jugador).first()
+        if self.request.user.puede_editar("medico"):
+            from apps.medico.models import AptoEnviado
+
             ctx["apto_pendiente"] = jugador.aptos_enviados.filter(
                 estado=AptoEnviado.Estado.PENDIENTE
             ).first()
@@ -152,7 +154,7 @@ class AlumnoDetailView(LoginRequiredMixin, DetailView):
         return ctx
 
 
-class AlumnoCreateView(SoloSubcomisionMixin, CreateView):
+class AlumnoCreateView(con_permiso("padron"), CreateView):
     model = Alumno
     form_class = AlumnoForm
     template_name = "padron/form.html"
@@ -180,7 +182,7 @@ class AlumnoCreateView(SoloSubcomisionMixin, CreateView):
         return redirect(self.object.get_absolute_url())
 
 
-class AlumnoUpdateView(SoloSubcomisionMixin, UpdateView):
+class AlumnoUpdateView(con_permiso("padron"), UpdateView):
     model = Alumno
     form_class = AlumnoForm
     template_name = "padron/form.html"
@@ -358,8 +360,8 @@ def exportar_padron(request):
 
     Sale el padrón entero con DNI y teléfonos de menores: solo subcomisión.
     """
-    if not request.user.es_subcomision:
-        messages.error(request, "Exportar el padrón es solo para la subcomisión.")
+    if not request.user.puede_editar("padron"):
+        messages.error(request, "Exportar el padrón completo pide permiso de editar el Padrón.")
         return redirect("padron:lista")
     respuesta = HttpResponse(content_type="text/csv; charset=utf-8")
     fecha = timezone.localdate().strftime("%Y-%m-%d")

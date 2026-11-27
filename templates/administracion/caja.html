@@ -8,7 +8,7 @@
   Los cobros de cuotas entran solos desde <a href="{% url 'cuotas:lista' %}">Cobranza</a>.
 </p>
 
-{% if user.es_subcomision %}
+{% if user.es_duenia %}
 <div class="mensaje info" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;">
   <span style="flex:1;min-width:240px;">
     <strong>Copia de seguridad.</strong> Bajá una por mes y guardala en un lugar seguro: trae todos
@@ -47,7 +47,7 @@
 </form>
 
 <div class="acciones">
-  <a href="{% url 'administracion:nuevo' %}" class="boton">Cargar movimiento</a>
+  {% if user.puede.editar.caja %}<a href="{% url 'administracion:nuevo' %}" class="boton">Cargar movimiento</a>{% endif %}
 </div>
 
 <div class="grilla" style="margin-bottom:20px;">
@@ -189,14 +189,14 @@
               <span class="semaforo vencida">− $ {{ m.monto|floatformat:0 }}</span>
             {% endif %}
           </td>
-          <td><a href="{% url 'administracion:editar' m.pk %}" class="boton chico secundario">Editar</a></td>
+          <td>{% if user.puede.editar.caja %}<a href="{% url 'administracion:editar' m.pk %}" class="boton chico secundario">Editar</a>{% endif %}</td>
         </tr>
       {% empty %}
         <tr>
           <td colspan="6">
             <div class="vacio">
               <p>No hay movimientos cargados en este período.</p>
-              <a href="{% url 'administracion:nuevo' %}" class="boton">Cargar el primero</a>
+              {% if user.puede.editar.caja %}<a href="{% url 'administracion:nuevo' %}" class="boton">Cargar el primero</a>{% endif %}
             </div>
           </td>
         </tr>
