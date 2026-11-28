@@ -12,11 +12,12 @@
 </div>
 <div class="tabla-scroll">
 <table class="tabla">
-  <thead><tr><th>Persona</th><th>Usuario</th><th class="oculto-movil">Rol</th><th>Puede</th><th>Estado</th></tr></thead>
+  <thead><tr><th>Persona</th><th class="oculto-movil">DNI</th><th>Usuario</th><th class="oculto-movil">Rol</th><th>Puede</th><th>Estado</th></tr></thead>
   <tbody>
   {% for u in usuarios %}
     <tr>
       <td><a href="{% url 'usuarios:editar' u.pk %}">{{ u.get_full_name|default:u.username }}</a>{% if u.cargo %}<div class="ayuda">{{ u.cargo }}</div>{% endif %}</td>
+      <td class="oculto-movil">{{ u.dni|default:"—" }}</td>
       <td>{{ u.username }}</td>
       <td class="oculto-movil">{% if u.is_superuser %}Administrador{% else %}{{ u.get_rol_display }}{% endif %}</td>
       <td class="ayuda" style="max-width:420px;">

@@ -16,7 +16,7 @@ CLAVE = "Comision-Rojas-26"
 
 def datos_staff(**extra):
     datos = {
-        "first_name": "Laura", "last_name": "Gómez", "username": "laura.gomez", "email": "",
+        "first_name": "Laura", "last_name": "Gómez", "dni": "30.111.222", "username": "laura.gomez", "email": "",
         "rol": "tesoreria", "cargo": "Tesorera", "telefono": "", "clave_provisoria": CLAVE,
     }
     datos.update({f"perm_{c}": v for c, v in plantilla("tesoreria").items()})
@@ -159,7 +159,7 @@ class StaffYContrasenia(Base):
     def test_editar_a_la_duenia_no_pide_permisos(self):
         self.client.force_login(self.duenia)
         r = self.client.post(f"/staff/{self.duenia.pk}/editar/", {
-            "first_name": "Vale", "last_name": "", "username": "duenia", "email": "", "rol": "subcomision",
+            "first_name": "Vale", "last_name": "Admin", "dni": "28999888", "username": "duenia", "email": "", "rol": "subcomision",
             "cargo": "", "telefono": "", "habilitado": "on", "clave_provisoria": "",
         })
         self.assertRedirects(r, "/staff/")
@@ -199,3 +199,28 @@ class RegistroDeActividad(Base):
         self.assertContains(r, "Descargó el padrón completo")
         r = self.client.get(f"/actividad/?usuario={self.profe.pk}")
         self.assertNotContains(r, "Descargó el padrón completo")
+
+
+
+class DniEnStaff(Base):
+    def test_dni_obligatorio_solo_numeros_y_sin_repetir(self):
+        self.client.force_login(self.duenia)
+        self.client.post("/staff/nuevo/", datos_staff(dni=""))
+        self.assertFalse(get_user_model().objects.filter(username="laura.gomez").exists())
+        self.client.post("/staff/nuevo/", datos_staff())
+        self.assertEqual(get_user_model().objects.get(username="laura.gomez").dni, "30111222")
+        r = self.client.post("/staff/nuevo/", datos_staff(username="otra", dni="30111222"))
+        self.assertContains(r, "Ya hay otra persona de la comisión con ese DNI")
+        self.assertContains(self.client.get("/staff/"), "30111222")
+
+    def test_el_jugador_queda_con_su_dni(self):
+        from apps.padron.models import Alumno
+
+        self.jugador.dni = "45.111.222"
+        self.jugador.save()
+        self.client.post("/portal/crear-cuenta/", {
+            "dni": "45111222", "fecha_nacimiento": "2012-01-01", "email": "f@example.org",
+            "password1": CLAVE, "password2": CLAVE,
+        })
+        cuenta = get_user_model().objects.get(jugador=self.jugador)
+        self.assertEqual((cuenta.dni, cuenta.username), ("45111222", "45111222"))

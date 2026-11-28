@@ -36,7 +36,7 @@ class AltaUsuarioForm(forms.ModelForm):
 
     class Meta:
         model = Usuario
-        fields = ["first_name", "last_name", "username", "email", "rol", "cargo", "telefono", "habilitado"]
+        fields = ["first_name", "last_name", "dni", "username", "email", "rol", "cargo", "telefono", "habilitado"]
         labels = {
             "first_name": "Nombre",
             "last_name": "Apellido",
@@ -47,6 +47,7 @@ class AltaUsuarioForm(forms.ModelForm):
         help_texts = {
             "email": "Para recuperar la contraseña. Si va a entrar con Google, tiene que ser ese correo.",
             "username": "Sin espacios. Por ejemplo: juan.perez",
+            "dni": "Solo números, sin puntos.",
         }
 
     def __init__(self, *args, **kwargs):
@@ -57,6 +58,9 @@ class AltaUsuarioForm(forms.ModelForm):
             (valor, etiqueta) for valor, etiqueta in self.fields["rol"].choices if valor != "jugador"
         ]
         self.fields["email"].required = False
+        self.fields["dni"].required = True
+        self.fields["first_name"].required = True
+        self.fields["last_name"].required = True
         nuevo = not self.instance.pk
         if nuevo:
             self.fields.pop("habilitado")
@@ -94,6 +98,20 @@ class AltaUsuarioForm(forms.ModelForm):
         if qs.exists():
             raise forms.ValidationError("Ya hay un usuario con ese correo.")
         return email
+
+    def clean_dni(self):
+        """Solo números ("45.111.222" → "45111222"), y sin repetir entre la comisión."""
+        dni = "".join(c for c in (self.cleaned_data.get("dni") or "") if c.isdigit())
+        if not 6 <= len(dni) <= 9:
+            raise forms.ValidationError("Revisá el DNI: tiene que tener entre 6 y 9 números.")
+        # Un jugador mayor de edad puede ser además de la comisión: su cuenta
+        # del portal tiene el mismo DNI y está bien.
+        qs = Usuario.objects.filter(dni=dni).exclude(rol="jugador")
+        if self.instance.pk:
+            qs = qs.exclude(pk=self.instance.pk)
+        if qs.exists():
+            raise forms.ValidationError("Ya hay otra persona de la comisión con ese DNI.")
+        return dni
 
     def clean_clave_provisoria(self):
         clave = self.cleaned_data.get("clave_provisoria", "")
